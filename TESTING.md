@@ -11,7 +11,7 @@ Run `make test` following the [build instructions](README.md#build). Use `make c
 | Euchre | 26 | [Sheet](games/src/screens/Euchre-types.png) | [Sheet](games/src/screens/Euchre-classic.png) |
 | Cribbage | 31 | [Sheet](games/src/screens/Cribbage-types.png) | [Sheet](games/src/screens/Cribbage-classic.png) |
 
-The original references came from the cartridges built before the CPU and hand refactor, at `c29e4ab`. Fixed shuffle seeds and selected dealer or match-point scores make rare situations repeatable. The script saves and restores states in memory to explore branches. The game performs the deal, selects CPU moves, animates cards and calculates points. The separate `games/verify.py` tests play full matches without these shortcuts.
+The original references came from the cartridges built before the CPU and hand refactor, at `c29e4ab`. The Euchre matchup, pass and trick images now show Ethan’s name in both suit styles. Fixed shuffle seeds and selected dealer or match-point scores make rare situations repeatable. The script saves and restores states in memory to explore branches. The game performs the deal, selects CPU moves, animates cards and calculates points. The separate `games/verify.py` tests play full matches without these shortcuts.
 
 | Area | What would fail the suite |
 | --- | --- |

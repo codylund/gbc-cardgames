@@ -25,7 +25,7 @@ def check_winner():
  # Verify the source portrait independently of the in-ROM banner ordering.
  raw=Path("src/heads.2bpp").read_bytes()
  person=(0,2,1,3)[winner]
- title=("RED WINS TRICK","CHRIS WINS TRICK","KRIS WINS TRICK","SILVER WINS TRICK")[winner]
+ title=("RED WINS TRICK","ETHAN WINS TRICK","KRIS WINS TRICK","SILVER WINS TRICK")[winner]
  assert bytes(m[sym['headline']:sym['headline']+26]).split(bytes([0]))[0]==title.encode()
  def pixel(data,w,x,y):
   pos=16*(w*(y//8)+x//8)+2*(y%8)

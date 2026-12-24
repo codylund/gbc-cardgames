@@ -12,7 +12,7 @@ Press **A** to play or **B** to open settings. The [player guide](games/Readme.t
 **Euchre · Classic suits**
 
 <p>
-  <img src="docs/screenshots/euchre-matchup.png" width="32%" alt="Red and Kris face Chris and Silver in the opening matchup">
+  <img src="docs/screenshots/euchre-matchup.png" width="32%" alt="Red and Kris face Ethan and Silver in the opening matchup">
   <img src="docs/screenshots/euchre-play.png" width="32%" alt="Two legal cards and three dimmed cards while following suit">
   <img src="docs/screenshots/euchre-trick.png" width="32%" alt="Silver’s trick banner with the winning card">
 </p>

@@ -217,7 +217,7 @@ def euchre(g, start):
             not g.mem[0xff40] & 8 and g.mem[0xff4b] == 7, "team introduction")
     g.gb.tick(15, True)
     g.snap("matchup")
-    g.until(lambda: "CHRIS" in g.row() and "PASSES" in g.row(), "pass dialog")
+    g.until(lambda: "ETHAN" in g.row() and "PASSES" in g.row(), "pass dialog")
     g.gb.tick(3, True)
     g.snap("pass")
     g.wait("key")
@@ -304,7 +304,7 @@ def euchre(g, start):
     g.snap("wrap-legal")
     g.step("right")
     check_hand(g, 3, 0)
-    for trick, who in enumerate(["SILVER", "RED", "CHRIS", "RED", "RED"]):
+    for trick, who in enumerate(["SILVER", "RED", "ETHAN", "RED", "RED"]):
         if trick:
             g.step()
         g.step("a", "banner")

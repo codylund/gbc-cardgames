@@ -11,7 +11,7 @@ typedef unsigned char U;
 #define R RGB(26,4,8)
 #define M RGB(12,30,22)
 const palette_color_t colors[]={
- F,W,M,D, F,G,W,D, F,D,W,RGB(2,5,8), F,R,W,RGB(2,5,8),
+ F,W,M,D, F,G,W,D, F,D,W,D, F,R,W,D,
  F,RGB(31,27,20),RGB(30,9,10),D, F,D,RGB(31,26,8),RGB(18,10,2),
  D,M,W,G, F,RGB(22,1,5),RGB(31,26,8),RGB(18,10,2)};
 const palette_color_t goldInk[]={F,D,RGB(14,18,17),D};
@@ -83,7 +83,10 @@ void next(void){while(!(key()&(J_A|J_START|J_B)));}
 #define GRID_X(x,i) ((x)+8*((i)%2))
 #define GRID_Y(y,i) ((y)+8*((i)/2))
 void moveFace(U x,U y){
+ // Publish all six tiles together, even if VBlank falls inside the loop.
+ DISABLE_OAM_DMA;
  U i;for(i=0;i<6;i++)move_sprite(i,GRID_X(x,i),GRID_Y(y,i));
+ ENABLE_OAM_DMA;
 }
 void seat(U pos,U id,U x,U y,U flip){
  U j,i=20+pos*4;
@@ -193,14 +196,17 @@ void positionFlight(U sx,U sy,U dx,U dy,U t){
  else if(dy==7 && (dx==3||dx==15))y+=(6u*ease[t]+64)/128;
  // The north rail touches the bottom of the portrait. Keep that
  // short vertical move straight and give side plays a shallow arc.
- if(sy!=3 && dy!=3)y-=(sx==3||sx==15)?lift[t]/3:lift[t];
+ // Keep the short play above the hand from overshooting its landing.
+ if(sy!=3 && dy!=3 && !(sy==HAND_Y && dy==8))y-=(sx==3||sx==15)?lift[t]/3:lift[t];
 #else
  y-=sy==1?lift[t]/3:lift[t];
 #endif
  moveFace(x,y);
 }
 void endFlight(void){
+ DISABLE_OAM_DMA;
  U i;for(i=0;i<6;i++)hide_sprite(i);
+ ENABLE_OAM_DMA;
 }
 #include "motion.h"
 #ifndef EU
@@ -225,11 +231,13 @@ void slidePeg(void){
  if(overlap && slideEnd>6)slideFaces(6,slideEnd-6,1);
 }
 void movingFace(U start,U c,U x){
+ DISABLE_OAM_DMA;
  U j;
  for(j=0;j<6;j++,start++){
  set_sprite_prop(start,cp(c));set_sprite_tile(start,ct(c,j));
  move_sprite(start,GRID_X(8+8*x,j),GRID_Y(16+8*HAND_Y,j));
  }
+ ENABLE_OAM_DMA;
  clearSlot(x);
 }
 // A quick snap down with a two-pixel rebound on pegging plays.

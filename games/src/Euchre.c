@@ -1,7 +1,7 @@
 #define EU
 #include "table.h"
 #include "euchre_rules.h"
-const U px[]={9,5,9,13},py[]={7,7,4,7};
+const U px[]={9,5,9,13},py[]={8,7,4,7};
 // Opponents play from the inside edge of their seat. The whole
 // 16x24 flight sprite clears the seated character, even at rest.
 const U fx[]={9,3,9,15},fy[]={HAND_Y,7,3,7};

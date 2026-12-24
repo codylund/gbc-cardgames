@@ -2,6 +2,7 @@
 from pathlib import Path
 import re, sys
 from pyboy import PyBoy
+from card_pixels import CardPixels
 
 def verify(game):
     crib = game == "Cribbage"
@@ -10,6 +11,9 @@ def verify(game):
     g = PyBoy(str(folder/(game+".gbc")),window="null",sound_emulated=False)
     g.set_emulation_speed(0)
     m = g.memory
+    cards=CardPixels(folder/(game+".gbc"),sym["art"])
+    flights=0
+    plays=[]
     def get(key): return m[sym[key]]
     def row(y): return list(m[0,0x9804+32*y:0x9810+32*y])
     def tile(t): return bytes(m[0,0x9000+t*16:0x9010+t*16])
@@ -32,8 +36,12 @@ def verify(game):
             if frame%45==32 and focus and b'DISCARD 2' in line and not m[0xfe00]:g.button('a',4)
         elif frame%22==0:
             g.button('right' if 22 in line and line[2]==6 else 'a',4)
-        g.tick(1,False)
+        # PyBoy draws the frame with the OAM latched at its start.
+        sprites=m[0xfe00:0xfe18]
+        sliding=not crib and row(12)==list(range(144,156))
+        g.tick(1,True)
         if frame<150:continue
+        flights+=cards.check_flight(g,frame,sprites)
         top=row(12)
         if crib and get('tailEnd')>get('slideEnd'):
             # Pegging uses OAM for all remaining cards during the flight.
@@ -43,7 +51,13 @@ def verify(game):
                 in_motion=True
                 slides[-1].append([m[0xfe01+i*4] for i in offsets])
                 continue
-        if not crib and top==list(range(144,156)):
+        if sliding:
+            # Track each play while the rest of the hand slides. The
+            # reverse move starts at the upcard and is a dealer pickup.
+            if not in_motion:
+                plays.append([])
+            if sprites[0]:
+                plays[-1].append((sprites[1]-8, sprites[0]-16))
             # Reconstruct the first scanline directly from the sliding strip.
             bits=''.join(f'{m[0,0x8900+16*k]:08b}' for k in range(12))
             xs=[p.start() for p in re.finditer('1+',bits)]
@@ -73,6 +87,14 @@ def verify(game):
         if crib and n==1:break
         if not crib and len(seen)==6:break
     g.stop(False)
+    if not crib:
+        played=[path for path in plays if path and path[0][1]>=95]
+        assert len(played)>=4,plays
+        for path in played:
+            assert path[-1]==(72,64),path
+            ys=[y for x,y in path]
+            assert ys==sorted(ys,reverse=True),path
+    assert flights>50,(game,folder,flights)
     assert seen==({1,2,3,4,6} if crib else set(range(1,7))),(game,seen)
     assert len(slides)>=(3 if crib else 6),len(slides)
     for path in slides:
@@ -82,6 +104,6 @@ def verify(game):
             assert abs(trajectory[-1]-trajectory[0])==8,trajectory
             assert sorted(trajectory,reverse=trajectory[-1]<trajectory[0])==list(trajectory)
             assert max(abs(b-a) for a,b in zip(trajectory,trajectory[1:]))==1
-    print(game,folder,'centered over rail',sorted(seen),'slides',len(slides),flush=True)
+    print(game,folder,'centered over rail',sorted(seen),'slides',len(slides),'flight frames',flights,flush=True)
 
 for game in ('Euchre','Cribbage'):verify(game)

@@ -23,6 +23,14 @@ The original references came from the cartridges built before the CPU and hand r
 
 The frame and sprite tests under `games/src/test_*.py` also check in-between motion, card overlap through eight plays, all discard pairs, chips, ribbon coverage, score flights and fixed controls during a summary slide. The binjgb tests read frames directly from the emulator.
 
+### Card rendering
+
+[CardPixels](games/src/card_pixels.py) decodes all 52 faces and the back from each built cartridge. It checks the 13×20 silhouette, solid fill, continuous one-pixel border and offset shadow. Only the padding can use transparent ink. These rules are independent of the recorded screenshots.
+
+The emulator compares every visible pixel of standard cards in the bidding, pickup, follow-suit, discard, pegging and winner views. This includes the last three rows of gold and grey fill over the wooden rail. The hand replay checks moving faces and backs frame by frame and verifies that the player's Euchre card stops at (72, 64) without overshooting. Flips, folded stacks, partially covered cards and enlarged scoring cards have separate animation or screenshot checks.
+
+A pixel failure reports the expected and actual colours and saves the frame in `test-results/flows/cards/`.
+
 ### Investigating failures
 
 Run a single case from the repository root. Substitute either game and either style.

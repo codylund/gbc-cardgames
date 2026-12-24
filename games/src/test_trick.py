@@ -88,7 +88,7 @@ def inspect():
     assert (m[1,pos]&8) or m[0,pos]==32,(p,j,m[0,pos],m[1,pos])
   clean=1
 
-xs=[9,5,9,13];ys=[7,7,4,7]
+xs=[9,5,9,13];ys=[8,7,4,7]
 def start(_):
  global active,old,winner,num,last,folds,landed,reference,held
  held=0

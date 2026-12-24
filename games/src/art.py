@@ -59,10 +59,11 @@ for ch in '[]^_':
 t+=list(tiles(card('B')))
 # The final 5 pixels of a held card cover the top 5 pixels of the rail.
 # Its lower trim stays continuous. Reuse unused punctuation tiles.
-rail=[3,2,0,1,1,3,2,1]
+rail=[3,2,0,1,1,3,1,1]
 t[35]=next(tiles([[v]*8 for v in rail]))
-for mode,ink in enumerate((0,1,0)):
- a=[[1 if mode==2 and v==0 else v]*16 for v in rail]
+# The highlighted and disabled tiles share a palette with one wood shade.
+for mode,ink in enumerate((0,2,0)):
+ a=[[1 if mode and v!=3 else v]*16 for v in rail]
  for y,row in enumerate(card(' ')[16:]):
   for x,v in enumerate(row):
    if v:a[y][x]=3 if v==3 else ink

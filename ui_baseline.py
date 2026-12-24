@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, PngImagePlugin
 from pyboy import PyBoy
+from games.src.card_pixels import CardPixels, NAVY
 
 ROOT = Path(__file__).resolve().parent
 SCREENS = ROOT / "games/src/screens"
@@ -20,7 +21,9 @@ class Game:
         symbols = (root / "games" / (name + ".map")).read_text()
         self.sym = {k: int(a, 16) for a, k in re.findall(r"([0-9A-F]{8})  _(\w+)", symbols)}
         directory = "classic" if style == "classic" else "games"
-        self.gb = PyBoy(str(root / directory / (name + ".gbc")), window="null", sound_emulated=False)
+        rom = root / directory / (name + ".gbc")
+        self.cards = CardPixels(rom, self.sym["art"])
+        self.gb = PyBoy(str(rom), window="null", sound_emulated=False)
         self.gb.set_emulation_speed(0)
         self.mem = self.gb.memory
         self.frames = {}
@@ -201,6 +204,11 @@ def check_hand(g, mask, selected):
     # Slot colors must agree with legality. The cursor changes ink, never height.
     count = g.read("size") if g.name == "Euchre" else g.read("remainin")
     frame = g.gb.screen.image.convert("RGB")
+    if g.name == "Euchre":
+        hand = g.values("h", count)
+    else:
+        hand = [c for j, c in enumerate(g.values("h", 4)) if not g.read("used") & (1 << j)]
+    assert len(hand) == count
     for i in range(count):
         x = 10 - count + i * 2
         addr = 0x9800 + 32 * 12 + x
@@ -208,12 +216,18 @@ def check_hand(g, mask, selected):
         assert ink in ((5,) if i == selected else (2, 3) if mask & (1 << i) else (1,))
         assert 96 <= g.mem[0, addr] < 122
         assert g.mem[0, addr + 64] == (38 if i == selected else 36 if mask & (1 << i) else 40)
-        if not mask & (1 << i):
-            # The same grey must fill the face through its last row,
-            # even where it overlaps the brown table rail at y=112.
-            for py in (104, 112, 113, 114):
-                for px in range(8*x+2, 8*x+13):
-                    assert frame.getpixel((px, py)) == (112, 144, 136), (i, px, py)
+        state = "selected" if i == selected else "normal" if mask & (1 << i) else "disabled"
+        g.cards.check(frame, x*8, 96, hand[i], state, f"hand-{i}")
+
+
+def check_discard(g, label, selected):
+    frame = g.frames[label]
+    for i, card in enumerate(g.values("h", 6)):
+        x = 32 + 16*i
+        y = 96 - 8*g.read("raised", i)
+        state = "selected" if i == selected else "normal"
+        g.cards.check(frame, x, y, card, state, f"{label}-{i}")
+        g.cards.check(frame, x, 32, 52, "normal", f"{label}-back-{i}")
 
 
 def check_badges(frame, trump=None, *, seats_visible=False):
@@ -246,7 +260,7 @@ def check_badges(frame, trump=None, *, seats_visible=False):
         # The 20-pixel card face and the seated players share line 72.
         for x in (40, 104):
             assert pixels(x+2, 63, 11, 1) == pixels(x+2, 80, 11, 1) == {(248, 240, 208)}
-            assert pixels(x+1, 62, 1, 20) == {(16, 40, 64)}
+            assert pixels(x+1, 62, 1, 20) == {NAVY}
     # Check both corners in the rendered frame, including during a banner.
     def rim(left):
         return {(x,y) for x in range(15) for y in range(13)
@@ -271,6 +285,8 @@ def euchre(g, start):
     g.wait("key")
     assert g.read("up") == 8 and g.read("dealer") == 0
     g.snap("bid")
+    check_hand(g, 31, None)
+    g.cards.check(g.frames["bid"], 72, 40, g.read("up"), "normal", "upcard")
     bid = g.save()
     g.step("b")
     assert "Solo?" in g.row()
@@ -344,10 +360,13 @@ def euchre(g, start):
     g.step()
     assert g.read("size") == 6 and "DISCARD" in g.row()
     g.snap("dealer-pickup")
+    check_hand(g, 63, 0)
     g.step()
     assert g.read("choices") == 3 and g.read("size") == 5
     check_hand(g, 3, 0)
     g.snap("follow-suit")
+    for p, x, y in [(1, 40, 62), (2, 72, 32), (3, 104, 62)]:
+        g.cards.check(g.frames["follow-suit"], x, y, g.read("played", p), "normal", f"table-{p}")
     check_badges(g.frames["follow-suit"], g.read("tr"), seats_visible=True)
     for slot in (24, 32):
         assert [g.mem[0xfe00 + 4*(slot+j)] - 16 for j in range(4)] == [64, 64, 72, 72]
@@ -359,9 +378,17 @@ def euchre(g, start):
     for trick, who in enumerate(["SILVER", "RED", "ETHAN", "RED", "RED"]):
         if trick:
             g.step()
-        g.step("a", "banner")
+        g.press("a")
+        if not trick:
+            # South plays last here. Check the settled card before capture.
+            g.until(lambda: 96 <= g.mem[0, 0x9800 + 8*32 + 9] < 122 and not g.mem[0xfe00],
+                    "south landing")
+            g.gb.tick(3, True)
+            g.cards.check(g.gb.screen.image, 72, 64, g.read("played"), "normal", "south")
+        g.wait("banner")
         assert headline(g) == who + " WINS TRICK"
         assert sum(g.values("taken", 4)) == trick and g.read("size") == 4 - trick
+        g.cards.check(g.gb.screen.image, 96, 58, g.read("heldCard"), "normal", f"winner-{trick}")
         if trick < 3:
             g.snap("trick-" + who.lower())
     g.step("a", "banner")
@@ -385,12 +412,15 @@ def cribbage(g, start):
     g.step()
     assert "DISCARD 2" in g.row()
     g.snap("discard")
+    check_discard(g, "discard", 0)
     g.step()
     g.snap("raised")
+    check_discard(g, "raised", 0)
     g.step("right")
     g.step()
     assert "CONFIRM" in g.row()
     g.snap("confirm")
+    check_discard(g, "confirm", None)
     check_badges(g.frames["confirm"])
     g.step("b")
     g.step()
@@ -404,6 +434,7 @@ def cribbage(g, start):
     assert g.read("starter") == 22 and g.read("cribDown")
     check_hand(g, 15, 0)
     g.snap("peg-start")
+    g.cards.check(g.frames["peg-start"], 120, 32, g.read("starter"), "normal", "starter")
     for message, total, points, name in [
             ("Fifteen!", 15, 2, "fifteen"), ("You call go!", 27, 2, "go"),
             ("Pair!", 14, 5, "pair"), ("Last", 30, 6, "last")]:

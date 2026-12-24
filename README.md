@@ -40,6 +40,8 @@ Use `make test` to rebuild first. See [ROM regression tests](TESTING.md) for the
 - PyBoy runs the ROMs headlessly. The tests cover full games, pickups from all four seats, every pair of Cribbage discards, centered hands, motion, rail overlap, banners and scoring screens.
 - Node runs the same binjgb WebAssembly core as the browser. The Euchre checks inspect frames for flashes, interrupted borders and cards covering players.
 
+The browser player is for manual testing only. Automated gameplay tests drive the cartridges directly. For Cribbage, PyBoy compares the row and total after cards five through eight against [reference images](games/src/screens) at both speeds and with both suit sets. A mismatch saves the expected row, the actual row and a pixel difference in `test-results/`. GitHub Actions uploads those images as `pegging-screen-diffs`.
+
 ## Pull requests and releases
 
 [Validation](.github/workflows/validate.yml) runs on pull requests, pushes to main and manual runs from the Actions tab. It builds from source, runs the test suite, compares each cartridge to the copy in the browser player, and uploads the files as the `pocket-table` artifact for 14 days.
@@ -47,6 +49,16 @@ Use `make test` to rebuild first. See [ROM regression tests](TESTING.md) for the
 [Releases](.github/workflows/release.yml) run when you push a stable version tag matching `vMAJOR.MINOR.PATCH`, such as `v1.0.0`. The tagged commit runs the same validation. On success the release job verifies the checksums and publishes the tested artifact with generated notes. Each release includes four individual ROMs, the offline player, a bundle with the guide and emulator license, and `SHA256SUMS`.
 
 To preview the files locally after a successful build and test, run `python3 package_release.py` and inspect `dist/release/`.
+
+### Protecting main
+
+The [branch ruleset](.github/rulesets/main.json) requires a pull request, an up-to-date branch and a passing **Build and test cartridges** check from GitHub Actions. It also blocks force pushes and deletion. A solo maintainer can merge a passing PR without a second reviewer.
+
+Committing the file does not activate protection. A repository administrator can import it under **Settings → Rules → Rulesets → New ruleset → Import a ruleset**, choose **Active** and save. Alternatively, create it once with the GitHub CLI from the repository root.
+
+```sh
+gh api --method POST repos/codylund/gbc-cardgames/rulesets --input .github/rulesets/main.json
+```
 
 ## Shared code
 

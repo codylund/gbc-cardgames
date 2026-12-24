@@ -165,7 +165,7 @@ void prepareBand(U kind,U who,U cardId){
  bandPanel(3,6,0,0);bandPanel(11,6,0,0);
  bandPanel(left,4,144,7);
  if(kind==CALL_BAND){
- panelCount=21;composite(11,3,192,art+276u*16u+144u*cardId);
+ panelCount=21;composite(11,3,192,art+268u*16u+144u*cardId);
  memcpy(ink,colors+4*cp(13*cardId),8);ink[0]=stripe[2];ink[3]=stripe[1];
  set_bkg_palette(1,1,ink);bandPanel(11,3,156,1);
  }else if(kind==HAND_BAND){
@@ -233,7 +233,7 @@ void resultBand(U team,U award){
  delayf(24);
  for(t=0;t<16;t++){
  x=80+((team?44:-36)*(int)ease[t])/128;
- y=76-(56u*ease[t])/128;
+ y=76-(54u*ease[t])/128;
  move_sprite(10,x,y);move_sprite(11,x+8,y);vsync();
  }
  hide_sprite(10);hide_sprite(11);

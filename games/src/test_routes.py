@@ -40,7 +40,7 @@ for t in range(2300):
   if 'round two' in seen:
    assert 138 not in (m[0,0x9904],m[0,0x990e])
    if m[0xfe00] and m[0xfe02]==138:assert m[0xfe01]==104
-   if m[sym['maker']]<4 and m[sym['secondBi']] and m[0,0x99a0]==240:seen.add('call')
+   if m[sym['maker']]<4 and m[sym['secondBi']] and m[0xfe90]==120 and m[0xfe92]==64:seen.add('call')
    if 'call' in seen and sum(m[sym['taken']:sym['taken']+4])==5:seen.add('five tricks')
    if 'five tricks' in seen and m[sym['maker']]==4 and m[0,0x98a9]==138:
     seen.add('next deal')

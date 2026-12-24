@@ -209,6 +209,39 @@ def check_hand(g, mask, selected):
         assert g.mem[0, addr + 64] == (38 if i == selected else 36 if mask & (1 << i) else 40)
 
 
+def check_badges(frame, trump=None):
+    def pixels(x, y, w, h):
+        return {frame.getpixel((x+i, y+j)) for i in range(w) for j in range(h)}
+
+    blue, red, gold = (80, 176, 248), (240, 48, 80), (248, 192, 64)
+    portraits = [(8, blue), (136, red)]
+    if trump is not None:
+        portraits += [(24, blue), (120, red)]
+    for x, color in portraits:
+        assert pixels(x, 2, 16, 16) & {blue, red} == {color}
+        # The 13-pixel portrait rounds to the upper half of a 20-pixel badge.
+        rows = [y for y in range(20) if color in pixels(x, y, 16, 1)]
+        assert (min(rows), max(rows)) == (3, 15)
+        assert pixels(x, 1, 16, 1) == pixels(x, 18, 16, 1) == {(248, 240, 208)}
+    # Each end cap mirrors the upper trim. These tiles sit beside
+    # the animated ribbon in VRAM, so check them while it is moving.
+    for x in (7, 152):
+        for y in range(4):
+            assert frame.getpixel((x,y)) == frame.getpixel((x,19-y))
+    if trump is None:
+        assert pixels(72, 8, 16, 16) & {blue, red} == {red}
+        return
+
+    # Check both corners in the rendered frame, including during a banner.
+    def rim(left):
+        return {(x,y) for x in range(15) for y in range(13)
+                if frame.getpixel((left+x,104+y)) == gold}
+
+    assert len(rim(4)) == 36 and rim(4) == rim(141)
+    white, scarlet = (248, 240, 208), (240, 48, 72)
+    assert pixels(8, 107, 7, 7) & {white, scarlet} == {white if trump < 2 else scarlet}
+
+
 def euchre(g, start):
     # Deal 28 lets every CPU pass both rounds, so we can replay each bidding path.
     g.dealer, g.seeds = 0, [28]
@@ -251,6 +284,7 @@ def euchre(g, start):
     g.step("a", "banner")
     assert g.read("tr") == 2 and headline(g) == "RED CALLS TRUMP"
     g.snap("second-call")
+    check_badges(g.frames["second-call"], g.read("tr"))
     g.restore(bid)
     g.step()
     g.press("a")
@@ -299,6 +333,7 @@ def euchre(g, start):
     assert g.read("choices") == 3 and g.read("size") == 5
     check_hand(g, 3, 0)
     g.snap("follow-suit")
+    check_badges(g.frames["follow-suit"], g.read("tr"))
     g.step("left")
     check_hand(g, 3, 1)
     g.snap("wrap-legal")
@@ -339,6 +374,7 @@ def cribbage(g, start):
     g.step()
     assert "CONFIRM" in g.row()
     g.snap("confirm")
+    check_badges(g.frames["confirm"])
     g.step("b")
     g.step()
     assert g.values("raised", 6) == [1, 0, 0, 0, 0, 0]

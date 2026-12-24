@@ -1,4 +1,5 @@
 from backs import stamp
+from badges import counter, portrait, outline
 from font import font
 def grid(w,h,c=0):return [[c]*w for _ in range(h)]
 small={
@@ -126,10 +127,10 @@ for i,ch in enumerate('PLAYHEIKCSOBNGR'):
  a[4:12]=glyph(ch)
  t[2*i:2*i+2]=list(tiles(a))
 # Dark keyline and separate shadow for the dealer and crib chips.
-def counter(letter):
+def chip(letter):
  rows=['00111100','01222210',*['12'+line+'21' for line in letter],'01222210','00111100']
  return list(tiles([[int(v) for v in row] for row in rows]))
-t+=counter(['1112','1221','1221','1112'])
+t+=chip(['1112','1221','1221','1112'])
 # Two offset edges beneath a patterned face-down card.
 a=grid(16,24)
 for offset in (2,1,0):
@@ -141,31 +142,21 @@ for offset in (2,1,0):
    a[2*offset+y][offset+x]=v
 stamp(a,0,0,13,19)
 t+=list(tiles(a))
-t+=counter(['2111','1222','1222','2111'])
+t+=chip(['2111','1222','1222','2111'])
 t+=list(tiles([[3 if d<=x<8-d else 0 for x in range(8)] for d in (2,1,0,0,0,0,1,2)]))
 t+=list(tiles(grid(8,8)))
 assert len(t)==243
 # The extended settings badge shares scratch VRAM with gameplay.
 t+=controls[36:]
 assert len(t)==252
-# Bottom-left badge. Its two ends reproduce the floor around the rim.
+# One four-tile trump sprite, using the exact trick-counter rim.
 for ch in '[]^_':
- a=grid(24,16)
- for y in range(16):
-  for x in range(24):
-   center=8<=x<16
-   c=2 if y%8==0 else 0 if y%8==1 else 1
-   if center:c=0 if y==13 else 3
-   if y<=12:
-    d=[4,2,1,1,0,0,0,0,0,1,1,2,4][y]
-    if 5+d<=x<=19-d:
-     rim=x in (5+d,19-d) or y in (0,12)
-     c=(3 if rim else 0) if center else (0 if rim else 3)
-   a[y][x]=c
+ a=counter()
  for y,row in enumerate(small[ch]):
   for x in range(7):
-   if row>>x&1:a[3+y][9+x]=2 if ch in '^_' else 1
+   if row>>x&1:a[3+y][4+x]=3
  t+=list(tiles(a))
+assert len(t)==268
 # Enlarged trump medallions for the Euchre call banner. Keep both
 # decks in sync with the glyphs used by the small chips.
 for ch in '[]^_':
@@ -331,22 +322,11 @@ stageHeads=[]
 # Badge order is You, North, West, East. Emit banner art in seat order.
 for person in (0,2,1,3,4):
  a=grid(32,24)
- for y in range(11):
-  for x in range(16):
-   n=64*person+32*(y//8)+16*(x//8)+2*(y%8)
-   c=sum(((heads[n+j]>>(7-x%8))&1)<<j for j in (0,1))
-   if person==0 and y<5 and 4<=x<=11:
-    c=2 if ['.######.','##....##','#..##..#','########','########'][y][x-4]=='#' else 1
-   if y==10 and (x<4 or x>11):c=0
+ for y,row in enumerate(portrait(heads,person)):
+  for x,c in enumerate(row):
    for v in range(2):
     for u in range(2):a[1+2*y+v][2*x+u]=c
- # A fine team-colored outline separates the hair from the dark stage.
- rim=[r[:] for r in a]
- for y in range(24):
-  for x in range(32):
-   if not a[y][x] and any(0<=u<32 and 0<=v<24 and a[v][u] for u,v in ((x-1,y),(x+1,y),(x,y-1),(x,y+1))):
-    rim[y][x]=2
- a=rim
+ a=outline(a)
  stageHeads.extend(v for block in tiles(a) for v in block)
 open('art.h','a').write('#ifdef EU\nconst unsigned char teamHeads[]={'+','.join(map(str,stageHeads[:4*192]))+'};\n#endif\n')
 stageHeads=stageHeads[:192]+stageHeads[768:]

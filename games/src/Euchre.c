@@ -5,7 +5,7 @@ const U px[]={9,5,9,13},py[]={7,5,4,5};
 // Opponents play from the inside edge of their seat. The whole
 // 16x24 flight sprite clears the seated character, even at rest.
 const U fx[]={9,3,9,15},fy[]={HAND_Y,4,3,4};
-const U badgeX[]={141,8,89,136},badgeY[]={104,34,16,34};
+const U badgeX[]={141,8,89,136},badgeY[]={104,34,18,34};
 void trickCounts(void){
  U i,p,j;
  for(p=0;p<4;p++)for(j=0;j<4;j++){
@@ -13,12 +13,19 @@ void trickCounts(void){
  if(p==out||maker>=4){hide_sprite(i);continue;}
  set_sprite_tile(i,40+4*taken[p]+j);set_sprite_prop(i,7);
  move_sprite(i,badgeX[p]+8+8*(j%2),badgeY[p]+16+8*(j/2));
+ }
+ // Mirror the south tally across the felt. Slots 36..39 remain above
+ // the rail throughout play and are clear of the ribbon and seat sprites.
+ for(j=0;j<4;j++){
+ i=36+j;
+ if(maker>=4){hide_sprite(i);continue;}
+ set_sprite_tile(i,64+j);set_sprite_prop(i,tr<2?7:6);
+ move_sprite(i,8+160-15-badgeX[0]+8*(j%2),badgeY[0]+16+8*(j/2));
  }}
 void table(U sel,const char*msg){
  U p;
  interior(out);seatScores();trickCounts();
  if(maker<4){
- for(p=0;p<6;p++)put(p%3,13+p/3,240+p,p%3==1?6:4);
  for(p=0;p<4;p++)if(played[p]<52)card(px[p],py[p],played[p]);
  }
  if(maker==4&&!secondBid)card(9,5,up);
@@ -227,8 +234,7 @@ void deal(void){
  secondBid=1;
  }
  if(maker==4){table(99,"");BOX();center(16,"ALL PASSED",PAPER);show();delayf(38+9*textRate);closeHand();return;}
- // The upcard flip releases its scratch tiles once bidding ends.
- set_bkg_data(240,6,art+252u*16u+96u*tr);
+ set_sprite_data(64,4,art+252u*16u+64u*tr);
  table(99,"");
  if(!r)card(9,5,up);
  alone=out<4;

@@ -28,7 +28,7 @@ for team,kind,points in [(0,0,1),(1,1,2),(0,2,2),(1,2,4)]:
    if len(path)==14:g.screen.image.resize((480,432),0).save(f'/tmp/reward{points}{kind}.png')
   if m[sym['score']+team]:
    assert m[sym['score']+team]==points and m[sym['score']+1-team]==0
-   assert path[0]==(80,76) and path[-1]==((124 if team else 44),20) and len(set(path))>12,path
+   assert path[0]==(80,76) and path[-1]==((124 if team else 44),22) and len(set(path))>12,path
    line=bytes(m[sym["headline"]:sym["headline"]+26]).split(bytes([0]))[0]
    assert line==((b"RED + KRIS",b"ETHAN + SILVER")[team]+(b" MADE IT",b" EUCHRE!",b" MARCH!")[kind]),line
    print(team,kind,points,'arrived',flush=True);break

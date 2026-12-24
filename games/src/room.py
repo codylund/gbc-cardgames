@@ -1,4 +1,5 @@
 from backs import stamp
+from badges import counter, portrait, outline
 from pathlib import Path
 # Interior art. The frame of the card table is independent of the game logic.
 def decode(b):
@@ -148,10 +149,7 @@ digits=[
  [14,16,16,30,17,17,14],[31,1,2,4,8,8,8],[14,17,17,14,17,17,14],[14,17,17,15,1,1,14],[0]*7]
 badges=[]
 for glyph in digits[:6]:
- a=[[0]*16 for _ in range(16)]
- for y,d in enumerate([4,2,1,1,0,0,0,0,0,1,1,2,4]):
-  for x in range(d,15-d):
-   a[y][x]=2 if x in (d,14-d) or y in (0,12) else 1
+ a=counter()
  for y,g in enumerate(glyph):
   for x in range(5):
    if g&(16>>x):a[y+3][x+5]=3
@@ -176,48 +174,57 @@ out+='#ifndef EU\n'+array('pegBadges',b''.join(totals))+'#endif\n'
 # Rounded score badges with team-color accents and room pixels outside the rim.
 heads=Path('heads.2bpp').read_bytes()
 def scoreTiles(room,people):
- art=[];acc=[]
+ art=[]
  def append(a):
   for x in range(0,len(a[0]),8):
    for y in (0,8):art.append(encode([r[x:x+8] for r in a[y:y+8]]))
  def base(w):
-  return [[3 if y in (1,14) else 0 for x in range(w)] for y in range(16)]
- for glyph in digits:
+  return [[1 if y==1 else 0 for x in range(w)] for y in range(16)]
+ for glyph in digits[:10]:
   a=base(8)
   for y,g in enumerate(glyph):
    for x in range(5):
-    if g&(16>>x):a[y+4][x+1]=1
+    if g&(16>>x):a[y+6][x+1]=1
   append(a)
  for person in people:
   a=base(16)
-  layer=[[0]*8 for _ in range(8)]
-  for y in range(11):
-   for x in range(16):
-    off=person*64+(2*(y//8)+x//8)*16
-    v=decode(heads[off:off+16])[y%8][x%8]
-    if y==10 and (x<4 or x>11):continue
-    if v:a[y+3][x]=[0,1,0,0][v]
-    if 4<=x<12 and y<8 and v==2:layer[y][x-4]=2
-  if person==0:
-   for y,row in enumerate(['.######.','##....##','#..##..#','########','########']):
-    for x,c in enumerate(row):layer[y+1][x]=2 if c=='#' else 1
-  if person==4:
-   for x in (1,2,5,6):layer[7][x]=2
-   for x in range(2,6):layer[6][x]=2
-  acc.append(encode(layer));append(a)
+  # Carry the banner silhouette into the score without spending OAM
+  # on separate caps. Both teams share one four-colour background palette.
+  mask=[[0]*16 for _ in range(16)]
+  mask[4:15]=portrait(heads,person)
+  ink=3 if person in (0,1) else 2
+  for y,row in enumerate(outline(mask)):
+   for x,v in enumerate(row):
+    if v:a[y][x]=(0,1,ink,0)[v]
+  append(a)
  # The inner end moves one tile for each additional score digit.
  for tx in ([0,19,6,13,7,12] if len(people)==4 else [0,19,4,15,5,14,6,13]):
   a=[]
   for y in range(16):
    row=decode(tiles[room[tx+(300 if y<8 else 0)]-128])[y%8]
-   cut=[7,6,5,4,3,3,3,3,3,3,3,3,4,5,6,7][y]
+   cut=max(3,7-y)
    for x in range(8):
     u=x if tx==0 or 10<=tx<19 else 7-x
-    if u>=cut:row[x]=0 if u==cut+1 and 1<=y<=14 else 3
+    if u>=cut:row[x]=0 if u==cut+1 and 1<=y else 3
    a.append(row)
   append(a)
- assert len(tiles)+len(art)+int(out.split("#define EDGE_TILES ")[-1].split()[0])<=128
- return '#define SCORE_TILES '+str(len(art))+'\n'+array('plaques',b''.join(art))+array('accents',b''.join(acc))
+ # The last four pixels of each 20px plaque share a straight lower
+ # rim and a rounded end. Flip the end tile for the right edge.
+ for end in (False,True):
+  bottom=[]
+  for y in range(8):
+   row=[2 if y==0 else 0 if y==1 else 1]*8
+   if y<4:
+    cut=4+y if end else 0
+    for x in range(cut,8):
+     row[x]=0 if (end and x==cut+1 and y<3) or (not end and y==2) else 3
+   bottom.append(row)
+  art.append(encode(bottom))
+ # Keep VRAM clear of the ribbon at 246 and counting stripes at 231.
+ euGame=len(people)==4
+ edgeCount=int(out.split("#define EDGE_TILES ")[1 if euGame else 2].split()[0])
+ assert 128+(len(tiles) if euGame else crSize)+len(art)+edgeCount<=(246 if euGame else 231)
+ return '#define SCORE_TILES '+str(len(art))+'\n'+array('plaques',b''.join(art))
 out+='#ifdef EU\n'+scoreTiles(eu,[0,1,2,3])+'#else\n'+scoreTiles(cr,[0,4])+'#endif\n'
 # Euchre trick collection. Keep each scale centered on the same 16x24 canvas.
 stackFrames=[]
@@ -287,7 +294,7 @@ eu=''.join(branch(True))+array('results',bytes(8)+movingEdges+bytes(24)+Path('re
 from matchup import versus
 eu+=array('intro',versus(encode))
 crib=''.join(branch(False))
-for name,base,limit,names in [('euTrim',0xc800,0xd400,'borders edgeArt'),('euIntro',0xc800,0xd400,'intro'),('euGame',0xd500,0xde00,'roomMap stackFrames results'),('euBoot',0xd400,0xde00,'roomTiles plaques players accents badges'),('felt',0xc800,0xd300,'roomMap edgeIds edgeArt borders'),('boot',0xd500,0xdd00,'roomTiles plaques slashTiles players accents')]:
+for name,base,limit,names in [('euTrim',0xc800,0xd400,'borders edgeArt'),('euIntro',0xc800,0xd400,'intro'),('euGame',0xd500,0xde00,'roomMap stackFrames results'),('euBoot',0xd400,0xde00,'roomTiles plaques players badges'),('felt',0xc800,0xd300,'roomMap edgeIds edgeArt borders'),('boot',0xd500,0xdd00,'roomTiles plaques slashTiles players')]:
  source=eu if name.startswith('eu') else crib
  data=b''
  for k in names.split():

@@ -5,6 +5,8 @@ Two standalone Game Boy Color games with a touch-friendly browser emulator. Each
 - **Euchre** has four seats, legal-card selection, both bowers, two bidding rounds, lone hands and team scoring.
 - **Cribbage** has two players, animated discard selection, pegging, hand and crib counting, and a review page for each count.
 
+Use the **ROM** download button below the emulator to save the selected game and suit set as a `.gbc` file.
+
 Press **A** to play or **B** to open settings. The [player guide](games/Readme.txt) covers controls and rules. Both games keep matches in memory. Refreshing the browser resets them.
 
 ## Screenshots

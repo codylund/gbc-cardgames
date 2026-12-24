@@ -83,17 +83,18 @@ U key(void){
  return k;
 }
 void next(void){while(!(key()&(J_A|J_START|J_B)));}
-U move(U i,U n,U k){
- if(k&(J_LEFT|J_UP))return i?i-1:n-1;
- if(k&(J_RIGHT|J_DOWN))return i+1==n?0:i+1;
- return i;
+// Composite sprites use OAM coordinates, with the hardware offsets included.
+#define GRID_X(x,i) ((x)+8*((i)%2))
+#define GRID_Y(y,i) ((y)+8*((i)/2))
+void moveFace(U x,U y){
+ U i;for(i=0;i<6;i++)move_sprite(i,GRID_X(x,i),GRID_Y(y,i));
 }
 void seat(U pos,U id,U x,U y,U flip){
  U j,i=20+pos*4;
  for(j=0;j<4;j++,i++){
  set_sprite_tile(i,20+id*4+(j^flip));
  set_sprite_prop(i,(id==2?1:id==4?4:0)|(flip?32:0));
- move_sprite(i,x+8+(j%2)*8,y+16+(j/2)*8);
+ move_sprite(i,GRID_X(x+8,j),GRID_Y(y+16,j));
  }}
 void roomBackground(void){
  if(!inRoom){
@@ -185,7 +186,7 @@ void loadFlight(U c){
  }
 }
 void positionFlight(U sx,U sy,U dx,U dy,U t){
- U i,x,y;
+ U x,y;
  x=8+sx*8+((int)(dx-sx)*ease[t])/16;
  y=16+sy*8+((int)(dy-sy)*ease[t])/16;
 #ifdef EU
@@ -195,7 +196,7 @@ void positionFlight(U sx,U sy,U dx,U dy,U t){
 #else
  y-=sy==1?lift[t]/3:lift[t];
 #endif
- for(i=0;i<6;i++)move_sprite(i,x+8*(i%2),y+8*(i/2));
+ moveFace(x,y);
 }
 void endFlight(void){
  U i;for(i=0;i<6;i++)hide_sprite(i);
@@ -226,7 +227,7 @@ void movingFace(U start,U c,U x){
  U j;
  for(j=0;j<6;j++,start++){
  set_sprite_prop(start,cp(c));set_sprite_tile(start,ct(c,j));
- move_sprite(start,8+8*x+8*(j%2),16+8*HAND_Y+8*(j/2));
+ move_sprite(start,GRID_X(8+8*x,j),GRID_Y(16+8*HAND_Y,j));
  }
  clearSlot(x);
 }
@@ -318,11 +319,7 @@ void gatherFan(U x,U y,U dx,U dy){
  for(i=0;i<10;i++)hide_sprite(i);
  delayf(3);
 }
-U orderOf(U c){return byRank?rank(c)*4+suit(c):c;}
-void sort(U*h,U n){
- U i,j,c;for(i=1;i<n;i++){c=h[i];for(j=i;j&&orderOf(h[j-1])>orderOf(c);j--)h[j]=h[j-1];h[j]=c;}
-}
-void removeCard(U*h,U n,U i){while(++i<n)h[i-1]=h[i];}
+#include "cards.h"
 #ifdef EU
 #include "ribbon.h"
 const palette_color_t enamel[]={F,D,G,W};

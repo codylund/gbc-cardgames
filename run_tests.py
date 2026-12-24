@@ -21,3 +21,7 @@ for test in checks:
 for folder in ("games", "classic"):
     subprocess.run(["node", "test_banner.cjs", f"{folder}/Euchre.gbc"],
                    cwd=games.parent, check=True)
+for game in ("Euchre", "Cribbage"):
+    for style in ("types", "classic"):
+        subprocess.run([sys.executable, "ui_baseline.py", game, style],
+                       cwd=games.parent, check=True)

@@ -2,14 +2,14 @@
 import pathlib, subprocess, tempfile
 p=pathlib.Path
 defs='typedef unsigned char U;\n#include <string.h>\n#include <assert.h>\n#define rank(c) ((c)%13)\n#define suit(c) ((c)/13)\n'
-crib=p('Cribbage.c').read_text().split('\n',1)[1].split('void faceDown')[0]
-eu=p('Euchre.c').read_text().split('#include "table.h"')[1].split('void trickCounts')[0].replace('HAND_Y','12')
+crib='#include "cribbage_rules.h"\n'
+eu='#include "euchre_rules.h"\n'
 def run(source,tests):
  with tempfile.TemporaryDirectory() as d:
   c=p(d)/'test.c'
-  c.write_text(defs+source+'\nint main(){'+tests+'}\n')
-  subprocess.run(['cc',str(c),'-o',d+'/check'],check=True)
-  subprocess.run([d+'/check'],check=True)
+  c.write_text(defs+source+'\nint main(){\n'+tests+'}\n')
+  subprocess.run(['cc','-std=c99','-I.',str(c),'-o',d+'/check'],check=True)
+  subprocess.run([d+'/check'],check=True,timeout=30)
 run(crib,"""
 U perfect[]={4,17,30,49}, same[]={0,2,6,8}, dbl[]={1,14,2,15};
 assert(count(perfect,43,0)==29);
@@ -64,3 +64,39 @@ for(long k=0;k<50000;k++){
 }
 """)
 print('Combination display checks passed')
+
+# Exercise the cartridge's CPU code with no input or graphics stubs.
+for game, source in [('euchre', eu), ('cribbage', crib)]:
+ run(source + 'U dealer, thinking;\n#include "' + game + '_cpu.h"\n',
+     '#include "test_' + game + '_cpu.inc"\n')
+ print(game, 'CPU checks passed')
+
+run("""
+U byRank;
+enum {J_RIGHT=1,J_LEFT=2,J_UP=4,J_DOWN=8};
+#include "cards.h"
+""","""
+U hand[]={51,13,1,0,20,3},suits[]={0,1,3,13,20,51},ranks[]={0,13,1,3,20,51};
+sort(hand,6);assert(!memcmp(hand,suits,6));
+byRank=1;sort(hand,6);assert(!memcmp(hand,ranks,6));
+for(U n=1;n<=6;n++){
+ for(U i=0;i<n;i++){
+  U copy[6];memcpy(copy,hand,6);removeCard(copy,n,i);
+  for(U j=0;j<n-1;j++)assert(copy[j]==hand[j+(j>=i)]);
+ }
+ for(U mask=1;mask<(1<<n);mask++){
+  U legal[6],count=0;
+  for(U i=0;i<n;i++)if(mask&(1<<i))legal[count++]=i;
+  assert(firstLegal(mask)==legal[0]);
+  for(U i=0;i<count;i++){
+   U prev=legal[(i+count-1)%count],next=legal[(i+1)%count];
+   assert(nextLegal(legal[i],n,mask,J_LEFT)==prev);
+   assert(nextLegal(legal[i],n,mask,J_UP)==prev);
+   assert(nextLegal(legal[i],n,mask,J_RIGHT)==next);
+   assert(nextLegal(legal[i],n,mask,J_DOWN)==next);
+   assert(nextLegal(legal[i],n,mask,0)==legal[i]);
+  }
+ }
+}
+""")
+print('Shared sorting, removal and all 120 nonempty selection masks passed')

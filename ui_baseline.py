@@ -1,0 +1,452 @@
+"""Drive the actual color cartridges. No browser, canned save files or patched ROMs."""
+import argparse
+import io
+import os
+import re
+from pathlib import Path
+
+from PIL import Image, ImageChops, PngImagePlugin
+from pyboy import PyBoy
+
+ROOT = Path(__file__).resolve().parent
+SCREENS = ROOT / "games/src/screens"
+FAILURES = ROOT / "test-results/flows"
+
+
+class Game:
+    def __init__(self, root, name, style):
+        self.name = name
+        self.tag = f"{name}-{style}"
+        symbols = (root / "games" / (name + ".map")).read_text()
+        self.sym = {k: int(a, 16) for a, k in re.findall(r"([0-9A-F]{8})  _(\w+)", symbols)}
+        directory = "classic" if style == "classic" else "games"
+        self.gb = PyBoy(str(root / directory / (name + ".gbc")), window="null", sound_emulated=False)
+        self.gb.set_emulation_speed(0)
+        self.mem = self.gb.memory
+        self.frames = {}
+        self.seeds = []
+        self.event = None
+        self.dealer = None
+        self.cut_seed = 1
+        self.hook("shuffle", self.shuffle)
+        self.hook("key", lambda: self.signal("key"))
+        if name == "Euchre":
+            self.hook("deal", self.set_dealer)
+            self.hook("confirmB", lambda: self.signal("banner"))
+        else:
+            self.hook("discardP", lambda: self.seed(self.cut_seed))
+            self.hook("dialog", lambda: self.signal("dialog"))
+            self.hook("twinkle", self.spotlight)
+
+    def hook(self, name, callback):
+        address = self.sym[name]
+        self.gb.hook_register(address // 16384, address, lambda _: callback(), None)
+
+    def signal(self, event):
+        self.event = event
+
+    def spotlight(self):
+        if self.gb.register_file.A == 0:
+            self.signal("light")
+
+    def seed(self, value):
+        self.mem[self.sym["seed"]] = value & 255
+        self.mem[self.sym["seed"] + 1] = value >> 8
+
+    def shuffle(self):
+        if self.seeds:
+            self.seed(self.seeds.pop(0))
+
+    def set_dealer(self):
+        if self.dealer is not None:
+            self.mem[self.sym["dealer"]] = self.dealer
+            self.dealer = None
+
+    def read(self, key, index=0):
+        return self.mem[self.sym[key] + index]
+
+    def values(self, key, length):
+        start = self.sym[key]
+        return list(self.mem[start:start + length])
+
+    def row(self, y=16):
+        address = 0x9800 + y * 32
+        return bytes(self.mem[0, address:address + 20]).decode("latin-1")
+
+    def save(self):
+        state = io.BytesIO()
+        self.gb.save_state(state)
+        return state.getvalue()
+
+    def restore(self, state):
+        self.gb.load_state(io.BytesIO(state))
+        self.event = None
+
+    def tick(self, n=1):
+        self.gb.tick(n, False)
+
+    def until(self, predicate, label, limit=800):
+        for _ in range(limit):
+            self.tick()
+            if predicate():
+                return
+        raise AssertionError((self.tag, label, self.event, self.row(), self.row(14)))
+
+    def press(self, button):
+        self.event = None
+        self.gb.button(button, 4)
+
+    def wait(self, expected=None):
+        self.until(lambda: self.event is not None, expected)
+        if expected:
+            assert self.event == expected, (expected, self.event, self.row())
+        if self.event == "dialog":
+            self.until(lambda: self.row()[17] == chr(7), "dialog caret", 120)
+        elif self.event == "banner":
+            self.until(lambda: self.mem[0xfe30] == 94 and self.mem[0xfe32] == 18, "banner caret", 35)
+        else:
+            self.tick(10)
+        self.gb.tick(2, True)
+        return self.event
+
+    def step(self, button="a", expected="key"):
+        self.press(button)
+        return self.wait(expected)
+
+    def snap(self, label):
+        assert label not in self.frames, label
+        self.frames[label] = self.gb.screen.image.convert("RGB")
+        print(self.tag, label, flush=True)
+
+    def compare(self, record):
+        # A named 4-column contact sheet keeps every reference at native resolution.
+        path = SCREENS / (self.tag + ".png")
+        sheet = Image.new("RGB", (640, 144 * ((len(self.frames) + 3) // 4)))
+        labels = list(self.frames)
+        for i, frame in enumerate(self.frames.values()):
+            sheet.paste(frame, (160 * (i % 4), 144 * (i // 4)))
+        if record:
+            SCREENS.mkdir(parents=True, exist_ok=True)
+            meta = PngImagePlugin.PngInfo()
+            meta.add_text("screens", "\n".join(labels))
+            sheet.save(path, pnginfo=meta)
+            return
+        reference = Image.open(path)
+        assert reference.info["screens"].splitlines() == labels, "Changed checkpoints"
+        assert reference.size == sheet.size
+        errors = []
+        for i, (name, actual) in enumerate(self.frames.items()):
+            x, y = 160 * (i % 4), 144 * (i // 4)
+            expected = reference.crop((x, y, x + 160, y + 144))
+            diff = ImageChops.difference(expected, actual)
+            if diff.getbbox():
+                errors.append((name, diff.getbbox()))
+                out = FAILURES / self.tag / name
+                out.mkdir(parents=True, exist_ok=True)
+                for key, img in [("actual", actual), ("expected", expected), ("difference", diff)]:
+                    img.save(out / (key + ".png"))
+        assert not errors, (self.tag, errors, FAILURES)
+
+
+def menus(g):
+    g.tick(340)
+    g.gb.tick(2, True)
+    g.snap("title")
+    start = g.save()
+    g.step("b")
+    g.snap("settings")
+    for expected in ([5, 7, 10] if g.name == "Euchre" else [1, 0]):
+        g.step("right")
+        assert g.read("goal" if g.name == "Euchre" else "byRank") == expected
+    g.step("down")
+    g.step("left")
+    assert g.read("stick" if g.name == "Euchre" else "fastCard") == 1
+    g.step("down")
+    g.step("right")
+    assert "SLOW" in g.row(9)
+    g.step("down")
+    for i in range(8):
+        g.step("left")
+        assert f"TYPE {8-i}" in g.row(11)
+        if not i:
+            g.snap("frame-eight")
+    g.step("down")
+    g.step()
+    assert "HOW TO PLAY" in g.row(0)
+    g.snap("help")
+    g.step("b")
+    assert g.read("menuRow") == 4
+    g.step("down")
+    g.snap("start-game")
+    g.restore(start)
+    return start
+
+
+def replay(g):
+    assert "FINAL SCORE" in g.row(1)
+    winner = g.read("score") > g.read("score", 1)
+    assert ("YOU WIN!" if winner else "TABLE WINS") in g.row(5)
+    g.snap("final")
+    g.step()
+    assert g.frames["title"].tobytes() == g.gb.screen.image.convert("RGB").tobytes()
+    g.step("start", "key" if g.name == "Euchre" else "dialog")
+    assert g.values("score", 2) == [0, 0]
+
+
+def headline(g):
+    return bytes(g.values("headline", 26)).split(b"\0")[0].decode()
+
+
+def check_hand(g, mask, selected):
+    # Slot colors must agree with legality. The cursor changes ink, never height.
+    count = g.read("size") if g.name == "Euchre" else g.read("remainin")
+    for i in range(count):
+        x = 10 - count + i * 2
+        addr = 0x9800 + 32 * 12 + x
+        ink = g.mem[1, addr]
+        assert ink in ((5, 7) if i == selected else (2, 3) if mask & (1 << i) else (1,))
+        assert 96 <= g.mem[0, addr] < 122
+        assert g.mem[0, addr + 64] == (38 if i == selected else 36 if mask & (1 << i) else 40)
+
+
+def euchre(g, start):
+    # Deal 28 lets every CPU pass both rounds, so we can replay each bidding path.
+    g.dealer, g.seeds = 0, [28]
+    g.press("a")
+    g.until(lambda: g.mem[0xff4a] == 0 and g.mem[0xff40] & 32 and
+            not g.mem[0xff40] & 8 and g.mem[0xff4b] == 7, "team introduction")
+    g.gb.tick(15, True)
+    g.snap("matchup")
+    g.until(lambda: "CHRIS" in g.row() and "PASSES" in g.row(), "pass dialog")
+    g.gb.tick(3, True)
+    g.snap("pass")
+    g.wait("key")
+    assert g.read("up") == 8 and g.read("dealer") == 0
+    g.snap("bid")
+    bid = g.save()
+    g.step("b")
+    assert "Solo?" in g.row()
+    g.snap("solo-confirm")
+    g.step("right")
+    g.step()
+    assert g.read("out") == 4 and chr(22) in g.row()
+    g.step("b")
+    g.step("b")
+    assert "Solo?" not in g.row()
+    g.step("b")
+    g.step("a", "banner")
+    assert g.read("out") == 2 and headline(g) == "RED ORDERS UP SOLO"
+    g.snap("solo-call")
+    g.restore(bid)
+    g.step()
+    assert "CALL" in g.row() and g.read("secondBi")
+    g.snap("round-two")
+    g.step("right")
+    g.step()
+    assert "Trump?" in g.row() and [ord(g.row()[i]) for i in (10, 13, 16)] == [93, 94, 95]
+    g.snap("suit-picker")
+    g.step("b")
+    g.step()
+    g.step("right")
+    g.step("a", "banner")
+    assert g.read("tr") == 2 and headline(g) == "RED CALLS TRUMP"
+    g.snap("second-call")
+    g.restore(bid)
+    g.step()
+    g.press("a")
+    g.until(lambda: "ALL PASSED" in g.row(), "passed out")
+    g.gb.tick(3, True)
+    g.snap("all-pass")
+    g.until(lambda: g.read("dealer") == 1, "dealer rotation")
+    assert g.values("score", 2) == [0, 0]
+    g.restore(start)
+    g.step("b")
+    for button in ("down", "right", "up", "up"):
+        g.step(button)
+    g.dealer, g.seeds = 0, [28]
+    g.step()
+    g.step()
+    assert "CALL" in g.row() and chr(19) not in g.row() and g.row()[7] == chr(6)
+    g.snap("stick-dealer")
+    g.step("left")
+    g.step("left")
+    assert g.row()[7] == chr(6)
+    # A partner calling alone leaves the user to discard, then spectate.
+    g.restore(start)
+    g.dealer, g.seeds = 0, [84]
+    g.step("a", "banner")
+    assert headline(g) == "KRIS ORDERS UP SOLO" and g.read("out") == 0
+    g.snap("partner-solo")
+    g.step()
+    assert "DISCARD" in g.row()
+    g.step("a", "banner")
+    assert g.read("size") == 5 and "WINS TRICK" in headline(g)
+    g.snap("sitting-out")
+    # Start the five-trick fixture at match point.
+    g.restore(bid)
+    g.mem[g.sym["score"]] = 9
+    g.step("right")
+    g.step("a", "banner")
+    assert headline(g) == "RED ORDERS UP"
+    g.snap("order-up")
+    g.gb.button("b", 4)
+    g.tick(64)
+    assert g.read("size") == 5 and g.read("ribbonX") == 7
+    g.step()
+    assert g.read("size") == 6 and "DISCARD" in g.row()
+    g.snap("dealer-pickup")
+    g.step()
+    assert g.read("choices") == 3 and g.read("size") == 5
+    check_hand(g, 3, 0)
+    g.snap("follow-suit")
+    g.step("left")
+    check_hand(g, 3, 1)
+    g.snap("wrap-legal")
+    g.step("right")
+    check_hand(g, 3, 0)
+    for trick, who in enumerate(["SILVER", "RED", "CHRIS", "RED", "RED"]):
+        if trick:
+            g.step()
+        g.step("a", "banner")
+        assert headline(g) == who + " WINS TRICK"
+        assert sum(g.values("taken", 4)) == trick and g.read("size") == 4 - trick
+        if trick < 3:
+            g.snap("trick-" + who.lower())
+    g.step("a", "banner")
+    assert headline(g) == "RED + KRIS MADE IT" and g.values("score", 2) == [10, 0]
+    g.snap("hand-result")
+    g.step()
+    g.seeds, g.dealer = [28], 0
+    replay(g)
+
+
+def cribbage(g, start):
+    # Repeat a tie, then let the CPU deal. The second seed also fixes the starter.
+    g.seeds = [4, 1, 2, 2]
+    g.step("a", "dialog")
+    assert "Tie! Cut again." in g.row()
+    g.snap("low-cut-tie")
+    g.step("a", "dialog")
+    assert "CPU deals." in g.row()
+    g.snap("low-cut")
+    cut = g.save()
+    g.step()
+    assert "DISCARD 2" in g.row()
+    g.snap("discard")
+    g.step()
+    g.snap("raised")
+    g.step("right")
+    g.step()
+    assert "CONFIRM" in g.row()
+    g.snap("confirm")
+    g.step("b")
+    g.step()
+    assert g.values("raised", 6) == [1, 0, 0, 0, 0, 0]
+    g.step()
+    g.step("up")
+    g.step("down")
+    assert g.row()[5] == chr(6)
+    confirm = g.save()
+    g.step()
+    assert g.read("starter") == 22 and g.read("cribDown")
+    check_hand(g, 15, 0)
+    g.snap("peg-start")
+    for message, total, points, name in [
+            ("Fifteen!", 15, 2, "fifteen"), ("You call go!", 27, 2, "go"),
+            ("Pair!", 14, 5, "pair"), ("Last", 30, 6, "last")]:
+        g.step("a", "dialog")
+        assert message in g.row() and g.read("total") == total
+        assert g.values("score", 2) == [0, points]
+        g.snap(name)
+        if name == "last":
+            break
+        g.step()
+        if name == "go":
+            assert g.read("total") == 0 and g.values("piled", 2) == [1, 1]
+            g.snap("both-piles")
+    for page, (labels, total, score) in enumerate([
+            (["No matches"], 0, 0),
+            (["Fifteen!", "Fifteen!", "Run!"], 9, 15),
+            (["Fifteen!"] * 4 + ["Pair!"], 10, 25)]):
+        for index, label in enumerate(labels):
+            g.step("a" if not index else "right", "light")
+            assert label in g.row(14) and g.read("showPage") == page
+            assert ("CRIB" in g.row(4)) == (page == 2)
+            assert g.row().index(chr(91)) == (20 - len(labels)) // 2 + index
+            if not index or index + 1 == len(labels):
+                g.snap(f"count-{page}-{index}")
+        # Twinkle repeats every 32 frames. Wait for the summary input loop.
+        g.until(lambda: g.event == "key", "automatic summary", 180)
+        g.wait("key")
+        assert "New score" in g.row(14) and int(g.row(14)[14:17]) == score
+        assert int(g.row(12)[14:17]) == total
+        g.snap(f"summary-{page}")
+    scores = g.values("score", 2)
+    g.step("left", "light")
+    assert "Pair!" in g.row(14)
+    g.step("right")
+    assert scores == g.values("score", 2)
+    g.snap("review-return")
+    g.step()
+    assert "DISCARD 2" in g.row() and g.read("dealer") == 0
+    g.snap("next-deal")
+    # An 8, 10 and king leave just three points. The 4 must be dim and
+    # cannot be selected, even though its slot is next to the legal 3.
+    g.restore(cut)
+    g.seeds = [1440]
+    for button in ("a", "a", "right", "a", "a", "a"):
+        g.step(button)
+    assert g.read("total") == 18
+    g.step("a", "dialog")
+    assert "CPU calls go!" in g.row() and g.read("total") == 28
+    g.snap("cpu-go")
+    g.step()
+    check_hand(g, 1, 0)
+    g.step("right")
+    check_hand(g, 1, 0)
+    g.snap("only-legal")
+    g.step("a", "dialog")
+    assert "31!" in g.row() and g.values("score", 2) == [2, 0]
+    g.snap("thirty-one")
+    g.step()
+    assert g.read("total") == 10 and g.values("score", 2) == [2, 0]
+    # At match point, heels must finish play before pegging or a second count.
+    g.restore(confirm)
+    g.cut_seed = 7
+    g.mem[g.sym["score"] + 1] = 120
+    g.step("a", "dialog")
+    assert "HEELS" in g.row() and g.read("score", 1) == 121
+    g.snap("heels")
+    g.step()
+    assert "SKUNK" in g.row(13)
+    g.seeds = [2]
+    replay(g)
+    assert "You deal." in g.row()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("game", choices=["Euchre", "Cribbage"])
+    parser.add_argument("style", choices=["types", "classic"])
+    parser.add_argument("--rom-root", type=Path, default=ROOT)
+    parser.add_argument("--record", action="store_true")
+    args = parser.parse_args()
+    if args.record and os.environ.get("CI"):
+        parser.error("CI cannot update reference images")
+    g = Game(args.rom_root, args.game, args.style)
+    try:
+        start = menus(g)
+        (euchre if args.game == "Euchre" else cribbage)(g, start)
+        g.compare(args.record)
+        print(g.tag, len(g.frames), "checkpoints", "recorded" if args.record else "passed")
+    except Exception:
+        FAILURES.mkdir(parents=True, exist_ok=True)
+        g.gb.tick(1, True)
+        g.gb.screen.image.save(FAILURES / (g.tag + "-last.png"))
+        raise
+    finally:
+        g.gb.stop(False)
+
+
+if __name__ == "__main__":
+    main()

@@ -34,7 +34,7 @@ python3 -m pip install -r requirements-dev.txt
 make check
 ```
 
-Use `make test` to rebuild first. Linker maps must match the tested ROMs. [Individual commands](games/Building.txt) are useful when working on a single animation.
+Use `make test` to rebuild first. See [ROM regression tests](TESTING.md) for the screen references, CPU fixtures and failure artifacts. Linker maps must match the tested ROMs. [Individual commands](games/Building.txt) are useful when working on a single animation.
 
 - Host C tests exercise trump, legal moves, pegging and scoring, including 50,000 sampled combinations.
 - PyBoy runs the ROMs headlessly. The tests cover full games, pickups from all four seats, every pair of Cribbage discards, centered hands, motion, rail overlap, banners and scoring screens.
@@ -52,7 +52,7 @@ To preview the files locally after a successful build and test, run `python3 pac
 
 [hand.h](games/src/hand.h) centers the hand on the 160-pixel display. Each 16-pixel card adds eight pixels on either side of center. Five pixels of each card cover the near rail. Card selection, dimming, and restoring the rail use the same renderer in both games.
 
-[table.h](games/src/table.h) handles the shared scene and flights. Euchre uses a sliding tile strip in [motion.h](games/src/motion.h) so a six-card pickup fits within hardware sprite limits. Cribbage uses sprite groups for simultaneous discard and pegging movement. The game-specific rules and computer players live in [Euchre.c](games/src/Euchre.c) and [Cribbage.c](games/src/Cribbage.c).
+[table.h](games/src/table.h) handles the shared scene and flights. Euchre uses a sliding tile strip in [motion.h](games/src/motion.h) so a six-card pickup fits within hardware sprite limits. Cribbage uses sprite groups for simultaneous discard and pegging movement. [cards.h](games/src/cards.h) handles sorting, removal, wrapping and navigation across legal slots. The [Euchre CPU](games/src/euchre_cpu.h) and [Cribbage CPU](games/src/cribbage_cpu.h) use their own rules and deal state. The game loops own input, timing and animation.
 
 ## Artwork and emulator
 

@@ -1,54 +1,5 @@
 #include "table.h"
-U cribDown,h[2][6],crib[4],starter,stack[8],n,total,used[2],left[2],fif,pairs,runs,flush,nobs;
-// Constant-time lookups keep each discard evaluation inside a flight frame.
-const U cardRank[]={0,1,2,3,4,5,6,7,8,9,10,11,12,0,1,2,3,4,5,6,7,8,9,10,11,12,0,1,2,3,4,5,6,7,8,9,10,11,12,0,1,2,3,4,5,6,7,8,9,10,11,12};
-const U cardSuit[]={0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2,2,2,2,2,2,3,3,3,3,3,3,3,3,3,3,3,3,3};
-const U cardValue[]={1,2,3,4,5,6,7,8,9,10,10,10,10,1,2,3,4,5,6,7,8,9,10,10,10,10,1,2,3,4,5,6,7,8,9,10,10,10,10,1,2,3,4,5,6,7,8,9,10,10,10,10};
-#undef rank
-#undef suit
-#define rank(c) cardRank[(c)]
-#define suit(c) cardSuit[(c)]
-#define val(c) cardValue[(c)]
-U count(U*a,U cut,U box){
- U freq[13],values[5],i,j,sum=0,c,len=0,mult=1;
- memset(freq,0,13);fif=pairs=runs=nobs=0;flush=4;
- for(i=0;i<5;i++){
- c=i==4?cut:a[i];
- values[i]=val(c);sum+=values[i];
- pairs+=2*freq[rank(c)]++;
- if(i<4){
- if(suit(c)!=suit(a[0]))flush=0;
- if(rank(c)==10&&suit(c)==suit(cut))nobs=1;
- }}
- if(flush){if(suit(cut)==suit(a[0]))flush++;else if(box)flush=0;}
- for(i=0;i<=13;i++){
- if(i<13&&freq[i]){len++;mult*=freq[i];}
- else{if(len>=3)runs=len*mult;len=0;mult=1;}
- }
- // Five cards, four by excluding one, and triples by excluding pairs.
- if(sum==15)fif=2;
- for(i=0;i<5;i++){
- if(sum-values[i]==15)fif+=2;
- for(j=0;j<i;j++){
- c=values[i]+values[j];
- if(c==15)fif+=2;
- if(sum-c==15)fif+=2;
- }}
- return fif+pairs+runs+flush+nobs;
-}
-U peg(U c){
- U i,r=rank(c),lo=r,hi=r,k=1,v=total+val(c),pts=(v==15||v==31)?2:0;
- unsigned seen=1u<<r;
- for(i=n;i&&rank(stack[i-1])==r;i--)k++;
- if(k>1)return pts+k*(k-1);
- for(i=n;i;i--){
- r=rank(stack[i-1]);if(seen&(1u<<r))break;
- seen|=1u<<r;
- if(r<lo)lo=r;if(r>hi)hi=r;
- if(n+2-i>=3&&hi-lo==n+1-i)k=hi-lo+1;
- }
- return pts+(k>=3?k:0);
-}
+#include "cribbage_rules.h"
 void faceDown(U x,U y,U ink){
  U i;for(i=0;i<6;i++)put(x+i%2,y+i/2,234+i,ink);
 }
@@ -87,25 +38,7 @@ void dealCards(void){
  else fly(h[0][i/2],9,7,x,HAND_Y);
  }
 }
-// Evaluate one of the 60 discard samples per frame, while cards travel.
-const U samples[]={2,18,34,50};
-U aiI,aiJ,sample,kept[4],dropA,dropB;
-int bestKeep,keep;
-void thinkStep(void){
- U i,z,m=h[1][aiI],q=h[1][aiJ],b;
- if(!sample){
- for(i=z=0;i<6;i++)if(i!=aiI&&i!=aiJ)kept[z++]=h[1][i];
- keep=0;
- }
- keep+=count(kept,samples[sample],0);
- if(++sample<4)return;
- sample=0;
- b=(rank(m)==rank(q)||val(m)+val(q)==15)?7:0;
- if(val(m)==5||val(q)==5)b+=5;
- if(dealer)keep+=b;else keep-=b;
- if(keep>bestKeep){bestKeep=keep;dropA=aiI;dropB=aiJ;}
- if(++aiJ==6){aiI++;aiJ=aiI+1;if(aiI==5)thinking=0;}
-}
+#include "cribbage_cpu.h"
 // Raised cards remain in their original slots until confirmation.
 U raised[6],picks[2];
 void discardView(U sel,U skip){
@@ -123,7 +56,7 @@ void toggle(U sel){
  if(raised[sel])for(j=0;j<2;j++)put(handX(6,sel)+j,HAND_Y-1,32,0);
  loadFlight(h[0][sel]);
  for(t=0;t<=8;t++){
- for(j=0;j<6;j++)move_sprite(j,x+8*(j%2),16+8*HAND_Y+8*(j/2)+(raised[sel]?t-8:-t));
+ moveFace(x,16+8*HAND_Y+(raised[sel]?t-8:-t));
  if(!t)show();
  vsync();
  }
@@ -156,7 +89,7 @@ void discardPair(void){
 }
 void choose(void){
  U i,k,sel=0,num=0,focus=0;
- bestKeep=-100;aiI=sample=0;aiJ=thinking=1;
+ startThinking();
  dealCards();
  // Fast dealing still provides 96 frames for the 60 evaluations.
  crib[2]=h[1][dropA];crib[3]=h[1][dropB];
@@ -227,31 +160,26 @@ void packHand(void){
  }
 }
 void playview(U sel){
- U i,legal=0;
+ U i,legal=0,mask=pegOptions(0);
 
  packHand();board();totalBadge();
  if(used[1]!=15)faceDown(11,1,BACK_INK);
  for(i=0;i<2;i++)if(piled[i])faceDown(pileX[i],pileY[i],BACK_INK);
  for(i=0;i<n;i++)pegCard(i);
- for(i=0;i<remainingCount;i++)if(total+val(remaining[i])<=31)legal|=1<<i;
+ for(i=0;i<4;i++)if(mask&(1<<i))legal|=1<<slots[i];
  hand(remaining,remainingCount,sel<4?slots[sel]:99,legal);
 }
-U legal(U p,U i){return !(used[p]&(1<<i))&&total+val(h[p][i])<=31;}
 U pick(U p){
- U i,k,sel=9,c;
- int v,b=-100;
- for(i=0;i<4;i++)if(legal(p,i)){
- if(!p){sel=i;break;}
- c=h[1][i];v=peg(c)*10+val(c);
- if(total+val(c)==5||total+val(c)==21)v-=8;
- if(v>b){sel=i;b=v;}
- }
- if(p||sel==9)return sel;
+ U legal=pegOptions(p),sel,k;
+ if(!legal)return 9;
+ if(p)return cpuPeg(legal);
+ sel=firstLegal(legal);
  for(;;){
  playview(sel);k=key();
  if(k&J_A)return sel;
- do{sel=move(sel,4,k);}while(!legal(0,sel));
- }}
+ sel=nextLegal(sel,4,legal,k);
+ }
+}
 void collectCount(void){
  U i,p,count=n;
  for(i=0;i<n;i++){

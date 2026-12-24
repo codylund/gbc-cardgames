@@ -1,11 +1,11 @@
 #define EU
 #include "table.h"
 #include "euchre_rules.h"
-const U px[]={9,5,9,13},py[]={7,5,4,5};
+const U px[]={9,5,9,13},py[]={7,7,4,7};
 // Opponents play from the inside edge of their seat. The whole
 // 16x24 flight sprite clears the seated character, even at rest.
-const U fx[]={9,3,9,15},fy[]={HAND_Y,4,3,4};
-const U badgeX[]={141,8,89,136},badgeY[]={104,34,18,34};
+const U fx[]={9,3,9,15},fy[]={HAND_Y,7,3,7};
+const U badgeX[]={141,8,89,136},badgeY[]={104,48,18,48};
 void trickCounts(void){
  U i,p,j;
  for(p=0;p<4;p++)for(j=0;j<4;j++){
@@ -102,7 +102,19 @@ U pick(U p,U discard){
 }
 // Vertically foreshorten the back and then the face around the card center.
 // Alternate the two unused six-tile ranges so updates stay off screen.
-static U flipTiles[96];
+static U flipTiles[128];
+// Reuse the upcard tiles after bidding. A six-pixel inset centers the
+// 20px face (plus its shadow) on line 72 without moving the other cards.
+void prepareSide(U x,U c){
+ U i;
+ memset(flipTiles,0,sizeof(flipTiles));
+ for(i=0;i<6;i++){
+ const U*src=art+16u*ct(c,i);
+ memcpy(flipTiles+16*i+12,src,4);
+ memcpy(flipTiles+16*i+32,src+4,12);
+ }
+ set_bkg_data(SIDE_TILE(x),8,flipTiles);
+}
 static const U flipHeights[]={18,13,7,2,7,13,18};
 void revealUp(void){
  U f,c,y,h,src,dst,i,base;
@@ -154,7 +166,7 @@ U heldCard;
 // banks first flashes unrelated artwork through the transparent edges.
 void clearFace(U p){
  U j,ink=cp(played[p]);
- for(j=0;j<6;j++)put(px[p]+j%2,py[p]+j/2,32,ink);
+ for(j=0;j<((p&1)?8:6);j++)put(px[p]+j%2,py[p]+j/2,32,ink);
  played[p]=99;
 }
 void collectTrick(U winner){
@@ -264,6 +276,7 @@ void deal(void){
  for(j=0;j<(out<4?3:4);j++){
  i=pick(p,0);c=h[p][i];
  table(99,"");
+ if(p&1)prepareSide(px[p],c);
  if(p)fly(c,fx[p],fy[p],px[p],py[p]);
  removeCard(h[p],size[p],i);size[p]--;played[p]=c;
  if(!p)slide(h[0],size[0],i,c,px[p],py[p]);

@@ -200,16 +200,23 @@ def headline(g):
 def check_hand(g, mask, selected):
     # Slot colors must agree with legality. The cursor changes ink, never height.
     count = g.read("size") if g.name == "Euchre" else g.read("remainin")
+    frame = g.gb.screen.image.convert("RGB")
     for i in range(count):
         x = 10 - count + i * 2
         addr = 0x9800 + 32 * 12 + x
         ink = g.mem[1, addr]
-        assert ink in ((5, 7) if i == selected else (2, 3) if mask & (1 << i) else (1,))
+        assert ink in ((5,) if i == selected else (2, 3) if mask & (1 << i) else (1,))
         assert 96 <= g.mem[0, addr] < 122
         assert g.mem[0, addr + 64] == (38 if i == selected else 36 if mask & (1 << i) else 40)
+        if not mask & (1 << i):
+            # The same grey must fill the face through its last row,
+            # even where it overlaps the brown table rail at y=112.
+            for py in (104, 112, 113, 114):
+                for px in range(8*x+2, 8*x+13):
+                    assert frame.getpixel((px, py)) == (112, 144, 136), (i, px, py)
 
 
-def check_badges(frame, trump=None):
+def check_badges(frame, trump=None, *, seats_visible=False):
     def pixels(x, y, w, h):
         return {frame.getpixel((x+i, y+j)) for i in range(w) for j in range(h)}
 
@@ -219,19 +226,27 @@ def check_badges(frame, trump=None):
         portraits += [(24, blue), (120, red)]
     for x, color in portraits:
         assert pixels(x, 2, 16, 16) & {blue, red} == {color}
-        # The 13-pixel portrait rounds to the upper half of a 20-pixel badge.
+        # Center each 13-pixel portrait between the two trim lines.
         rows = [y for y in range(20) if color in pixels(x, y, 16, 1)]
         assert (min(rows), max(rows)) == (3, 15)
-        assert pixels(x, 1, 16, 1) == pixels(x, 18, 16, 1) == {(248, 240, 208)}
+        assert pixels(x, 1, 16, 1) == pixels(x, 17, 16, 1) == {(248, 240, 208)}
     # Each end cap mirrors the upper trim. These tiles sit beside
     # the animated ribbon in VRAM, so check them while it is moving.
     for x in (7, 152):
         for y in range(4):
-            assert frame.getpixel((x,y)) == frame.getpixel((x,19-y))
+            assert frame.getpixel((x,y)) == frame.getpixel((x,18-y))
     if trump is None:
         assert pixels(72, 8, 16, 16) & {blue, red} == {red}
         return
 
+    # The player sprites have a transparent margin on the wooden floor.
+    if seats_visible:
+        for x in (2, 5, 154, 157):
+            assert (24, 32, 72) not in pixels(x, 64, 1, 16)
+        # The 20-pixel card face and the seated players share line 72.
+        for x in (40, 104):
+            assert pixels(x+2, 63, 11, 1) == pixels(x+2, 80, 11, 1) == {(248, 240, 208)}
+            assert pixels(x+1, 62, 1, 20) == {(16, 40, 64)}
     # Check both corners in the rendered frame, including during a banner.
     def rim(left):
         return {(x,y) for x in range(15) for y in range(13)
@@ -333,7 +348,9 @@ def euchre(g, start):
     assert g.read("choices") == 3 and g.read("size") == 5
     check_hand(g, 3, 0)
     g.snap("follow-suit")
-    check_badges(g.frames["follow-suit"], g.read("tr"))
+    check_badges(g.frames["follow-suit"], g.read("tr"), seats_visible=True)
+    for slot in (24, 32):
+        assert [g.mem[0xfe00 + 4*(slot+j)] - 16 for j in range(4)] == [64, 64, 72, 72]
     g.step("left")
     check_hand(g, 3, 1)
     g.snap("wrap-legal")

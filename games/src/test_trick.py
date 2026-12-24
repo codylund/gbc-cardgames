@@ -43,11 +43,11 @@ def inspect():
  x,y=m[0xfe01],m[0xfe00]
  if tile==96+2*(winning%13):
   assert y>=48,(winner,x,y)
-  if (x,y)==(8+8*xs[winner],16+8*ys[winner]):origin=1
+  if (x,y)==(8+8*xs[winner],16+8*ys[winner]+6*(winner%2)):origin=1
   if (x,y)==(104,74):target=1
  if tile==70 and last!=70:folds+=1
  if tile==12 and last in (6,12) and folds:
-  dest=([141,8,89,136][winner]+8,[104,34,18,34][winner]+11)
+  dest=([141,8,89,136][winner]+8,[104,48,18,48][winner]+11)
   landed|=(x,y)==dest
  last=tile
  edge=get('ribbonX')
@@ -79,16 +79,16 @@ def inspect():
  if not covered:
   exposed=1
   for p in others:
-   assert m[0,0x9800+32*ys[p]+xs[p]]==96+2*(cards[p]%13)
+   assert m[0,0x9800+32*ys[p]+xs[p]]==([0,240,0,248][p] if p%2 else 96+2*(cards[p]%13))
  elif width<20:
   for p in range(4):
-   for j in range(6):
+   for j in range(8 if p%2 else 6):
     pos=0x9800+32*(ys[p]+j//2)+xs[p]+j%2
     # Empty felt can be a room tile in bank 1 or the blank in bank 0.
     assert (m[1,pos]&8) or m[0,pos]==32,(p,j,m[0,pos],m[1,pos])
   clean=1
 
-xs=[9,5,9,13];ys=[7,5,4,5]
+xs=[9,5,9,13];ys=[7,7,4,7]
 def start(_):
  global active,old,winner,num,last,folds,landed,reference,held
  held=0
@@ -117,7 +117,7 @@ for i in range(15000):
  # Compare the entire card rectangle (including the transparent corners)
  # across the background-to-sprite handoff before the ribbon starts.
  if not get('ribbonX'):
-  x,y=xs[winner]*8,ys[winner]*8
+  x,y=xs[winner]*8,ys[winner]*8+6*(winner%2)
   face=g.screen.image.crop((x,y,x+16,y+24)).tobytes()
   if not origin:reference=face
   elif reference is not None:assert face==reference,('capture flash',winner,i)

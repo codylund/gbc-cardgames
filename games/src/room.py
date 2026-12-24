@@ -49,24 +49,8 @@ def draw(eu):
    m.append(tile(data));p.append(palette+8)
  def put(x,y,a,pal):
   m[y*20+x]=tile(a);p[y*20+x]=pal+8
- if eu:
-  for x in (0,17):
-   for tx in range(3):
-    for ty in range(3):
-     a=[]
-     for v in range(8):
-      r=[]
-      for u in range(8):
-       q=tx*8+u
-       if x:q=23-q
-       z=ty*8+v;d=min(q-2,21-q,z-2,20-z)
-       c=2 if v==0 else 1
-       if d>=0:c=3 if d==0 else 0 if d==1 else 2
-       if q in (3,4,5,6) and 3<z<20:c=[3,0,1,3][q-3]
-       if d>=3 and q>7:c=1
-       r.append(c)
-      a.append(r)
-     put(x+tx,5+ty,a,4)
+ # Side players sit directly over the same floorboards as the rest
+ # of the room. Their sprite silhouettes supply the only outline.
  # Chair at the far end of the table.
  for j in range(2):
   for tx in range(4):
@@ -202,22 +186,22 @@ def scoreTiles(room,people):
   a=[]
   for y in range(16):
    row=decode(tiles[room[tx+(300 if y<8 else 0)]-128])[y%8]
-   cut=max(3,7-y)
+   cut=max(3,7-y,y-11)
    for x in range(8):
     u=x if tx==0 or 10<=tx<19 else 7-x
     if u>=cut:row[x]=0 if u==cut+1 and 1<=y else 3
    a.append(row)
   append(a)
- # The last four pixels of each 20px plaque share a straight lower
+ # The last three pixels of each 19px plaque share a straight lower
  # rim and a rounded end. Flip the end tile for the right edge.
  for end in (False,True):
   bottom=[]
   for y in range(8):
    row=[2 if y==0 else 0 if y==1 else 1]*8
-   if y<4:
-    cut=4+y if end else 0
+   if y<3:
+    cut=5+y if end else 0
     for x in range(cut,8):
-     row[x]=0 if (end and x==cut+1 and y<3) or (not end and y==2) else 3
+     row[x]=0 if (end and x==cut+1 and y<2) or (not end and y==1) else 3
    bottom.append(row)
   art.append(encode(bottom))
  # Keep VRAM clear of the ribbon at 246 and counting stripes at 231.

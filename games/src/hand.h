@@ -14,18 +14,34 @@ void drawCard(U x,U y,U c,U ink){
  for(i=0;i<(y==HAND_Y?4:6);i++)put(x+i%2,y+i/2,ct(c,i),ink);
  if(y==HAND_Y){
  i=FOOT_TILE+(ink==1?4:ink>=5?2:0);
- put(x,y+2,i,4);put(x+1,y+2,i+1,4);
+ ink=ink==1?7:4;
+ put(x,y+2,i,ink);put(x+1,y+2,i+1,ink);
  }
 }
+#ifdef EU
+#define SIDE_TILE(x) ((x)==5?240:248)
+#endif
 void card(U x,U y,U c){
+#ifdef EU
+ if(y==7&&(x==5||x==13)){
+ U i;
+ for(i=0;i<8;i++)put(x+i%2,y+i/2,SIDE_TILE(x)+i,cp(c));
+ return;
+ }
+#endif
  drawCard(x,y,c,cp(c));
 }
 void highlight(U x,U y,U c){
- drawCard(x,y,c,c>=26?7:5);
+ // Only one selected card is visible. Share palette 5 between suits.
+ set_bkg_palette(5,1,colors+(c>=26?28:20));
+ drawCard(x,y,c,5);
 }
 // Both games supply cards in display order and a mask of legal slots.
+// Keep the same grey on the last three face rows over the timber.
+const palette_color_t dimFoot[]={RGB(14,18,17),RGB(29,20,12),RGB(19,10,8),D};
 void hand(U*h,U n,U sel,U legal){
  U i,c,x;
+ if(legal!=255)set_bkg_palette(7,1,dimFoot);
  for(i=0;i<n;i++){
  x=handX(n,i);c=h[i];
  if(i==sel)highlight(x,HAND_Y,c);

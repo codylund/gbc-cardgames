@@ -20,13 +20,13 @@ for d in range(4):
   if not picked:
    if y and tile==96+2*(m[sym['up']]%13):
     if (x,y)==(80,56):confirmed=True
-    if d:landed|=(x,y)==[(0,0),(32,48),(80,40),(128,48)][d]
+    if d:landed|=(x,y)==[(0,0),(32,78),(80,40),(128,78)][d]
     else:landed|=y==112 and 40<=x<=120
    if m[sym['size']+d]==6:
     assert confirmed and landed,(d,confirmed,landed)
     for i in range(4):
      assert tuple(m[0xfe90+4*i:0xfe94+4*i])==(120+8*(i//2),12+8*(i%2),64+i,7 if m[sym['tr']]<2 else 6)
-    assert (m[0xfe4d]-8,m[0xfe4c]-16)==[(128,104),(24,54),(64,24),(128,54)][d]
+    assert (m[0xfe4d]-8,m[0xfe4c]-16)==[(128,104),(24,68),(64,24),(128,68)][d]
     picked=True
   if sum(m[sym['taken']:sym['taken']+4])==5:
    assert picked

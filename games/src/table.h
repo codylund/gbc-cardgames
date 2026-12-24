@@ -109,9 +109,9 @@ void interior(U away){
  if(away<4)for(i=20+4*away;i<24+4*away;i++)hide_sprite(i);
 
 #ifdef EU
- if(away!=1)seat(1,1,8,50,1);
+ if(away!=1)seat(1,1,8,64,1);
  if(away!=2)seat(2,2,72,8,0);
- if(away!=3)seat(3,3,136,50,0);
+ if(away!=3)seat(3,3,136,64,0);
 #else
  seat(3,4,72,8,0);
 #endif
@@ -156,7 +156,7 @@ void scoreBadge(U p){
 }
 #ifdef EU
 // Align each dealer button with the eight-pixel rail.
-const U dealerX[]={128,24,64,128},dealerY[]={104,54,24,54};
+const U dealerX[]={128,24,64,128},dealerY[]={104,68,24,68};
 
 #endif
 void seatScores(void){
@@ -187,9 +187,13 @@ void positionFlight(U sx,U sy,U dx,U dy,U t){
  x=8+sx*8+((int)(dx-sx)*ease[t])/16;
  y=16+sy*8+((int)(dy-sy)*ease[t])/16;
 #ifdef EU
+ // The side faces sit six pixels below tile row seven. Carry the
+ // same offset through the landing, pickup and winner capture.
+ if(sy==7 && sx!=9)y+=dx==12?(6u*(128-ease[t])+64)/128:6;
+ else if(dy==7 && (dx==3||dx==15))y+=(6u*ease[t]+64)/128;
  // The north rail touches the bottom of the portrait. Keep that
  // short vertical move straight and give side plays a shallow arc.
- if(sy!=3 && dy!=3)y-=(sy==4 && (sx==3||sx==15))?lift[t]/3:lift[t];
+ if(sy!=3 && dy!=3)y-=(sx==3||sx==15)?lift[t]/3:lift[t];
 #else
  y-=sy==1?lift[t]/3:lift[t];
 #endif

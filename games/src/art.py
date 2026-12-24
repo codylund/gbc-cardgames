@@ -61,8 +61,8 @@ t+=list(tiles(card('B')))
 # Its lower trim stays continuous. Reuse unused punctuation tiles.
 rail=[3,2,0,1,1,3,2,1]
 t[35]=next(tiles([[v]*8 for v in rail]))
-for mode,ink in enumerate((0,1,2)):
- a=[[v]*16 for v in rail]
+for mode,ink in enumerate((0,1,0)):
+ a=[[1 if mode==2 and v==0 else v]*16 for v in rail]
  for y,row in enumerate(card(' ')[16:]):
   for x,v in enumerate(row):
    if v:a[y][x]=3 if v==3 else ink

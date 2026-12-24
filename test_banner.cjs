@@ -32,7 +32,7 @@ async function verify(path){
    if(rd(0xfe00)>0&&rd(0xfe02)>=96&&rd(0xfe02)<=138){
     plays++
     const x=rd(0xfe01)-8,y=rd(0xfe00)-16
-    for(const [slot,u,v] of [[24,8,50],[28,72,8],[32,136,50]]){
+    for(const [slot,u,v] of [[24,8,64],[28,72,8],[32,136,64]]){
      if(rd(0xfe00+slot*4)&&x<u+16&&x+16>u&&y<v+16&&y+21>v)seatOverlap++
     }
    }

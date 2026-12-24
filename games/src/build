@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+export GBDK="${GBDK:-/opt/gbdk}"
+python3 starter_art.py
+python3 art.py
+python3 room.py
+for game in Euchre Cribbage; do
+ "${GBDK:-/opt/gbdk}/bin/lcc" -Wf--max-allocs-per-node1000 -Wm-yC -Wm-yn$game -Wl-m -o ../$game.gbc $game.c
+done
+python3 art.py --classic

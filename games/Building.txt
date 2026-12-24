@@ -1,0 +1,47 @@
+Use GBDK-2020 4.4.0, Python 3 and a POSIX shell.
+From the unpacked folder run
+
+    cd src
+    GBDK=/absolute/path/to/gbdk sh build
+
+Run python3 tests.py from src with a host C compiler installed.
+The emulator checks require PyBoy and the linker maps produced by
+the build. Run from the parent of src on Linux.
+
+    python3 verify.py Euchre
+    python3 verify.py Cribbage
+
+These checks use a scripted player and write screenshots to /tmp.
+
+For both dealer orders, speeds and decks, run python3 src/test_deal.py
+from the games folder. It checks the moving and landed card backs.
+
+Run python3 src/test_piles.py from games to test discard selection,
+confirmation and pegging pile ownership.
+
+From games, run python3 src/test_center.py and python3 src/test_center.py
+classic fast to exercise centered counts with one through eight cards.
+Run python3 src/test_trick.py and python3 src/test_trick.py solo classic
+to check card capture, full banner coverage, sprite continuity, cleared
+trick positions, badge coordinates and scoring order.
+
+Use python3 src/test_review.py and python3 src/test_review.py classic
+to check Cribbage count history, score stability and next-deal controls.
+
+Run python3 src/test_routes.py Cribbage and python3 src/test_routes.py
+Euchre to verify Cribbage piles and the second round of Euchre bidding.
+Add record to capture the frames as a 160x144 RGBA stream in /tmp.
+
+Run python3 src/test_overlay.py and python3 src/test_overlay.py classic
+to check portrait and suit transparency for all eight ribbon phases.
+
+Run python3 src/test_award.py to check hand results, point animations
+and score timing. Run python3 src/test_seats.py Euchre to check all
+dealer positions, direct pickups, hidden discards and the trump badge.
+
+Run python3 src/test_matchup.py from games to check the opening transition
+from Play and Settings, the four portraits and the return to the table.
+
+Run python3 src/test_hand.py and python3 src/test_hand.py classic from
+games to check both games at every hand size. These inspect card and
+rail tiles and trace the recentering motion one pixel at a time.

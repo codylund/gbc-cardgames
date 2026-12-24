@@ -1,0 +1,126 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Pocket Table</title>
+<!-- binjgb by Ben Smith • https://github.com/binji/binjgb
+%%LICENSE%% -->
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eeeada radial-gradient(#d6d1bd 1px,transparent 1px) 0 0/17px 17px;color:#26243a;font:600 14px system-ui;min-height:100svh;display:grid;place-content:center;justify-items:center;gap:14px;padding:18px 0 24px}
+button{cursor:pointer;font:inherit;color:inherit;border:none;background:none;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid #fa993e;outline-offset:4px}
+main,nav,footer{width:min(94vw,432px,58svh)}
+nav{display:flex;align-items:center;border-radius:17px;background:#d9d5c6;padding:4px;box-shadow:inset 0 2px 3px #31283e22}
+nav button{flex:1;height:42px;border-radius:13px;font-size:15px;font-weight:750;letter-spacing:.2px}
+nav button[aria-pressed=true]{background:#27243d;color:#fff9ee;box-shadow:0 2px 3px #28203e42}
+main{container-type:inline-size;background:linear-gradient(125deg,#9388e6,#7160c3 64%,#6050b3);border:2px solid #362c68;border-radius:8% 8% 19% 8% / 6% 6% 12% 6%;box-shadow:inset 0 4px 2px #ffffff5e,inset 0 -6px 2px #32266b4f,0 5px #3f337d,0 17px 25px #44336336;padding:4.2% 0 0;position:relative;padding-top:0}
+.bezel{margin:4.6cqw auto 0;background:#212233;border-radius:5cqw 5cqw 10cqw 5cqw;padding:5cqw 0 3.6cqw;box-shadow:inset 0 2px 2px #090c21,0 1px #ffffff70;width:90cqw}
+canvas{display:block;margin:auto;width:80cqw;height:auto;aspect-ratio:10/9;image-rendering:pixelated;background:#105f5f;box-shadow:0 0 0 3px #141426}
+.brand{color:#f8f4e5;text-align:center;letter-spacing:.6cqw;margin:3.6cqw 0 0;font:italic 900 3.8cqw/1 system-ui}
+.brand i{color:#a8edd8}
+.pad{position:relative;height:48cqw;touch-action:none}
+.pad button{position:absolute;touch-action:none}
+.cross{position:absolute;left:7cqw;top:7cqw;width:30cqw;height:30cqw;filter:drop-shadow(0 1.1cqw #151226) drop-shadow(0 .8cqw .6cqw #32275880)}
+.cross:before,.cross:after{content:'';position:absolute;background:#2f3046;inset:0 33%;border-radius:1.1cqw}.cross:after{inset:33% 0}
+.cross button{width:34%;height:34%;color:#77778b;z-index:1;padding:0;font-size:3cqw}
+.cross button:after{content:"▲"}.cross button.down{transform:rotate(180deg);bottom:0;left:33%}.cross .up{left:33%}.cross .left{transform:rotate(-90deg);top:33%}.cross .right{transform:rotate(90deg);top:33%;right:0}
+.cross .on{color:white;background:#252439}.cross span{position:absolute;inset:39%;background:#25253b;border-radius:100%;z-index:1;box-shadow:inset 0 2px 3px #171628}
+.round{border-radius:50%;height:15cqw;width:15cqw;background:linear-gradient(140deg,#fc8099,#dc416e);color:#fff0f0;font:bold 6cqw system-ui;text-shadow:0 1px 1px #8f173a;box-shadow:inset 0 2px #ffb5bd,0 1.2cqw #993259,0 1.8cqw 1.4cqw #2c195699;border:1px solid #a1355d}
+.round.on,.pill.on{translate:0 3px;box-shadow:0 1px #552345}
+.a{right:6cqw;top:8cqw}.b{right:25cqw;top:16cqw}
+.pill{background:#423b70;color:white;border-radius:3cqw;bottom:6cqw;padding:1.4cqw 2.5cqw;box-shadow:0 .7cqw #29234d;font:bold 2.6cqw monospace;letter-spacing:.2cqw}
+.start{left:50.5cqw}.select{right:51.5cqw}
+.grille{position:absolute;right:6cqw;bottom:6cqw;background:radial-gradient(#352d69 26%, transparent 32%) 0 0/2.5cqw 2.5cqw;width:15cqw;height:7.5cqw;transform:rotate(-20deg)}
+footer{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:13px}footer button{min-height:36px;padding:0 8px;border-radius:9px}footer button:hover{background:#ddd8c9}
+#suits{background:#fffdf4;border:1px solid #ccc6b3}
+dialog{max-width:min(350px,90vw);background:#fffaf0;color:inherit;border:0;border-radius:18px;padding:24px;box-shadow:0 10px 50px #19152f55}dialog::backdrop{background:#201d3688}dialog button{padding:10px 16px;background:#302e48;color:white;border-radius:10px}dialog p{line-height:1.6;font-weight:500}h2{margin:0;font-size:20px}#error{position:absolute;max-width:80%;top:35%;background:white}
+@media(max-width:520px){main,nav,footer{width:min(94vw,63svh)}body{gap:11px}}
+kbd{display:inline-block;padding:2px 6px;border:1px solid #aaa1cc;background:#ebe6ff;box-shadow:0 2px #8f81b2;border-radius:5px;line-height:1.2;font:700 13px system-ui}
+kbd.cap{padding:0;width:25px;line-height:23px;text-align:center;border-radius:50%;background:#d83d68;color:white;border-color:#ac264d;box-shadow:0 2px #872345}
+dialog{max-height:90svh}
+</style>
+<nav aria-label="Game"><button aria-pressed=true>Euchre</button><button aria-pressed=false>Cribbage</button></nav>
+<main>
+<div class=bezel><canvas width=160 height=144 aria-label="Game Boy Color screen"></canvas><div class=brand>POCKET <i>TABLE</i></div></div>
+<div class=pad>
+<div class=cross><span></span><button class=up data-key=up aria-label=Up></button><button class=left data-key=left aria-label=Left></button><button class=right data-key=right aria-label=Right></button><button class=down data-key=down aria-label=Down></button></div>
+<button class="round b" data-key=B>B</button><button class="round a" data-key=A>A</button><button class="pill select" data-key=select>SELECT</button><button class="pill start" data-key=start>START</button><div class=grille></div></div>
+</main>
+<footer><button id=suits>Type suits ⇄</button><button id=pause>Pause</button><button id=reset>Reset</button><button id=help>Help</button></footer>
+<dialog id=info><h2>Controls</h2><p><kbd class=cap>A</kbd> Play now<br><kbd class=cap>B</kbd> Settings and How to Play</p><p><kbd>↑</kbd> <kbd>↓</kbd> Choose a row<br><kbd>←</kbd> <kbd>→</kbd> Change a setting</p><p><kbd class=cap>A</kbd> Select or advance dialogue<br><kbd class=cap>B</kbd> Back or request solo</p><p>Cribbage discards<br><kbd class=cap>A</kbd> Raise or lower a card<br><kbd class=cap>A</kbd> Confirm both picks<br><kbd class=cap>B</kbd> Edit picks · <kbd>↓</kbd> Return to Confirm</p><p>Cribbage scoring<br><kbd>←</kbd> <kbd>→</kbd> Review combinations<br><kbd class=cap>A</kbd> Advance or continue from the summary<br><kbd>←</kbd> Reopen the last combination</p><p>Keyboard &nbsp; <kbd>X</kbd> / <kbd>A</kbd> Select &nbsp; <kbd>Z</kbd> / <kbd>B</kbd> Back<br><kbd>Space</kbd> Pause</p><p>Water ♠ and Grass ♣ pair in black.<br>Fire ♥ and Electric ♦ pair in red.</p><p>Each game and suit style keeps a separate match until you close or reload this page.</p><button onclick="this.parentNode.close()">Done</button></dialog>
+<dialog id=confirm><h2>Restart this match?</h2><p>Progress in this match will be lost.</p><button onclick="this.parentNode.close()">Cancel</button> <button id=restart>Restart</button></dialog>
+<div id=error role=alert></div>
+<script>
+%%LIB%%
+</script>
+<script>
+const $=s=>document.querySelector(s), decode=s=>Uint8Array.from(atob(s),x=>x.charCodeAt(0));
+const roms=%%ROMS%%, wasm=WebAssembly.compile(decode('%%WASM%%'));
+const ctx=$('canvas').getContext('2d',{alpha:false}),frame=ctx.createImageData(160,144),sessions=[],N=1024;
+let audio,when=0,slot=0,paused=false,current,prev=0;
+function unlock(){try{audio??=new AudioContext();if(audio.state=='suspended')audio.resume()}catch{}}
+async function create(i){
+ const mod=await wasm, m=await Binjgb({instantiateWasm:(imports,ready)=>ready(new WebAssembly.Instance(mod,imports))});
+ const bytes=decode(roms[i]),ptr=m._malloc(bytes.length);m.HEAPU8.set(bytes,ptr);
+ const e=m._emulator_new_simple(ptr,bytes.length,48000,N,0);
+ if(!e)throw Error('ROM load failed');
+ const j=m._joypad_new();m._emulator_set_default_joypad_callback(e,j);
+ return {m,e,ptr,j,fb:m._get_frame_buffer_ptr(e),ab:m._get_audio_buffer_ptr(e)};
+}
+function sound(s){
+ if(audio?.state!=='running')return;
+ const t=audio.currentTime;if(when<t||when>t+.2)when=t+.05;
+ const b=audio.createBuffer(2,N,48000);
+ for(let c=0;c<2;c++){const a=b.getChannelData(c);for(let i=0;i<N;i++)a[i]=s.m.HEAPU8[s.ab+i*2+c]/255}
+ const source=audio.createBufferSource();source.buffer=b;source.connect(audio.destination);source.start(when);when+=N/48000;
+}
+function draw(s){frame.data.set(s.m.HEAPU8.subarray(s.fb,s.fb+92160));ctx.putImageData(frame,0,0)}
+function tick(t){
+ const dt=Math.min(65,t-prev);prev=t;
+ if(current&&!paused&&!document.hidden&&!$('dialog[open]')){
+ const s=current,{m,e}=s,end=m._emulator_get_ticks_f64(e)+Math.floor(dt*4194.304);
+ for(let n=0;n<32;n++){
+ const event=m._emulator_run_until_f64(e,end);
+ if(event&1)draw(s);if(event&2)sound(s);if(event&4)break;
+ }}
+ requestAnimationFrame(tick)
+}
+const buttons=[...document.querySelectorAll('[data-key]')],held=new Map();
+function press(k){
+ if(!current||paused||held.has(k))return;
+ unlock();held.set(k,performance.now());current.m['_set_joyp_'+k](current.e,1);$('[data-key="'+k+'"]').classList.add('on')
+}
+function release(k,instant=false){
+ if(!held.has(k))return;
+ const start=held.get(k),d=65-performance.now()+start;
+ if(!instant&&d>0){setTimeout(()=>{if(held.get(k)===start)release(k,true)},d);return}
+ held.delete(k);current.m['_set_joyp_'+k](current.e,0);$('[data-key="'+k+'"]').classList.remove('on')
+}
+function clearKeys(){for(const k of held.keys())release(k,true)}
+for(const button of buttons){
+ const k=button.dataset.key;
+ button.onpointerdown=e=>{e.preventDefault();button.setPointerCapture(e.pointerId);press(k)};
+ button.onlostpointercapture=button.onpointercancel=button.onpointerup=()=>release(k);
+ button.onclick=e=>{if(!e.detail){press(k);release(k)}};
+ button.oncontextmenu=e=>e.preventDefault()
+}
+const keys={ArrowDown:'down',ArrowUp:'up',ArrowLeft:'left',ArrowRight:'right',KeyX:'A',KeyA:'A',KeyZ:'B',KeyB:'B',Enter:'start',ShiftRight:'select'};
+window.onkeydown=e=>{
+ if($('dialog[open]')||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)$('#pause').click();return}
+ if(keys[e.code]){e.preventDefault();if(!e.repeat)press(keys[e.code])}
+};
+window.onkeyup=e=>release(keys[e.code]);window.onblur=clearKeys;
+document.onvisibilitychange=()=>{clearKeys();prev=performance.now()};
+function pause(value){clearKeys();paused=value;$('#pause').textContent=value?'Resume':'Pause'}
+async function select(i){
+ clearKeys();slot=i;current=null;pause(false);
+ document.querySelectorAll('nav button').forEach((el,b)=>el.setAttribute('aria-pressed',b===(i%2)));
+ $('#suits').textContent=(i<2?'Type':'Classic')+' suits ⇄';
+ try{const s=await(sessions[i]??=create(i));if(slot===i){current=s;draw(s);prev=performance.now()}}
+ catch(e){$('#error').textContent='Open this file in a browser with WebAssembly enabled.';console.error(e)}
+}
+document.querySelectorAll('nav button').forEach((el,i)=>el.onclick=()=>{unlock();select((slot&2)+i)});
+$('#suits').onclick=()=>{unlock();select(slot^2)};
+$('#pause').onclick=()=>pause(!paused);
+$('#help').onclick=()=>{clearKeys();$('#info').showModal()};
+$('#reset').onclick=()=>{clearKeys();$('#confirm').showModal()};
+$('#restart').onclick=()=>{$('#confirm').close();sessions[slot]=null;select(slot)};
+select(0);requestAnimationFrame(tick);
+</script></html>

@@ -129,9 +129,9 @@ void toggle(U sel){
  }
  raised[sel]^=1;
 }
-void prepareBacks(void){
+void prepareBoard(void){
  U i;
- // Prepare both VRAM planes before showing any of the moving backs.
+ // Stage both VRAM planes so an animated row never changes mid-scanline.
  // Use the review scratch area only while the table is visible.
  for(i=0;i<18;i++){
  memcpy(sheets[0]+32u*i,map+20u*i,20);
@@ -139,7 +139,7 @@ void prepareBacks(void){
  }
  memcpy(old,map,360);memcpy(attr,pal,360);
 }
-void commitBacks(void){sheetDMA(0);sheetDMA(1);VBK_REG=0;}
+void commitBoard(void){sheetDMA(0);sheetDMA(1);VBK_REG=0;}
 void discardPair(void){
  U i,k=0,end=8,middle=8;
  dealtBoard(6,4);
@@ -189,14 +189,20 @@ void choose(void){
  }
  discardPair();
 }
-// Keep the width fixed while collecting. A sixth play opens a
-// second centered row between the crib and the starter.
+// Ten tile columns fit between the left margin and the total badge.
+// Each play beyond five covers half of the next two oldest cards.
 U width;
 U pegX(U i){
- if(i>=5)return 15-width+2*(i-5);
- return 10-(width>5?5:width)+2*i;
+ if(i<overlap)return 5+i;
+ return width>5?5+2*i-overlap:handX(width,i);
 }
-U pegY(U i){return i<5?8:4;}
+void pegCard(U i){
+ U c=stack[i],x=pegX(i),ink=cp(c);
+ if(i>=overlap){card(x,PEG_Y,c);return;}
+ put(x,PEG_Y,144+rank(c),ink);
+ put(x,PEG_Y+1,157+suit(c),ink);
+ put(x,PEG_Y+2,161,ink);
+}
 void totalBadge(void){
  U i;
  if(total!=shownTotal){
@@ -226,7 +232,7 @@ void playview(U sel){
  packHand();board();totalBadge();
  if(used[1]!=15)faceDown(11,1,BACK_INK);
  for(i=0;i<2;i++)if(piled[i])faceDown(pileX[i],pileY[i],BACK_INK);
- for(i=0;i<n;i++)card(pegX(i),pegY(i),stack[i]);
+ for(i=0;i<n;i++)pegCard(i);
  for(i=0;i<remainingCount;i++)if(total+val(remaining[i])<=31)legal|=1<<i;
  hand(remaining,remainingCount,sel<4?slots[sel]:99,legal);
 }
@@ -249,30 +255,46 @@ U pick(U p){
 void collectCount(void){
  U i,p,count=n;
  for(i=0;i<n;i++){
- p=owner[i];route(i,pegX(i),pegY(i),pileX[p],pileY[p]);
+ p=owner[i];route(i,pegX(i),PEG_Y,pileX[p],pileY[p]);
+ if(i<overlap)bx[i]-=4;
  }
  n=0;playview(9);backs(count,8,8);
  for(i=0;i<count;i++)piled[owner[i]]=1;
  total=0;playview(9);show();vsync();releaseCards();
 }
-// Slide the existing row eight pixels left as the next card arrives.
-// The incoming card uses sprites 0..5, leaving four cards on its scanline.
+// At most four cards move at once. Newer cards get lower OAM
+// indices so they pass over the old faces without exceeding 10 sprites.
 void spread(void){
- U i,base=n>=5?5:0;
+ U i,j,base;
  width=n+1;
+ overlap=width>5?2*(width-5):0;
+ base=overlap?overlap-1:0;
  i=n;n=base;playview(9);n=i;
+ if(base){
+ // Complete the stationary face until its neighbor slides over it.
+ U x=5+base,ink=cp(stack[base-1]);
+ put(x,PEG_Y,162,ink);put(x,PEG_Y+1,163,ink);put(x,PEG_Y+2,ct(0,5),ink);
+ }
  slideEnd=6;
- for(i=base;i<n;i++){
- loadFlight(stack[i]);
- positionFlight(pegX(i)+1,pegY(i),0,0,0);
- memcpy((void*)(shadow_OAM+slideEnd),(void*)shadow_OAM,24);
+ for(i=n;i>base;){
+ U c=stack[--i],x=pegX(i)+(i<overlap||!base?1:2);
+ // Keep Y hidden until liftPeg. Flight slots 0..5 belong to the next card.
+ for(j=0;j<6;j++){
+ set_sprite_prop(slideEnd+j,cp(c));set_sprite_tile(slideEnd+j,ct(c,j));
+ shadow_OAM[slideEnd+j].x=8+8*x+8*(j%2);
+ }
+ if(i<overlap){
+ set_sprite_tile(slideEnd,144+rank(c));set_sprite_tile(slideEnd+1,162);
+ set_sprite_tile(slideEnd+2,157+suit(c));set_sprite_tile(slideEnd+3,163);
+ set_sprite_tile(slideEnd+4,161);
+ }
  slideEnd+=6;
  }
 }
 void settleRow(void){
  U i;
- for(i=n>=5?5:0;i<n;i++)card(pegX(i),pegY(i),stack[i]);
- show();vsync();releaseCards();tailEnd=slideEnd=0;
+ for(i=0;i<n;i++)pegCard(i);
+ prepareBoard();releaseCards();vsync();commitBoard();tailEnd=slideEnd=0;
 }
 void pegging(void){
  U p=dealer^1,i,c,v,slot,go=0,last=0,rest=8;
@@ -290,7 +312,7 @@ void pegging(void){
  if(!p){
  // If both rows won't fit into OAM, make room at center first.
  if(slideEnd+6*(remainingCount-1)>30){
- show();for(v=0;v<8;v++){slideFaces(6,slideEnd,1);vsync();}
+ liftPeg();for(v=0;v<8;v++){slidePeg();vsync();}
  settleRow();slideEnd=6;
  }
  tailEnd=slideEnd;pivot=slideEnd+6*slot;
@@ -298,7 +320,7 @@ void pegging(void){
  movingFace(tailEnd,remaining[v],handX(remainingCount,v));tailEnd+=6;
  }
  }
- fly(c,p?11:handX(remainingCount,slot),p?1:HAND_Y,pegX(n),pegY(n));
+ fly(c,p?11:handX(remainingCount,slot),p?1:HAND_Y,pegX(n),PEG_Y);
  if(!p){used[0]|=1<<i;packHand();hand(remaining,remainingCount,99,255);}
  settleRow();
  owner[n]=p;

@@ -20,7 +20,9 @@ Run python3 src/test_piles.py from games to test discard selection,
 confirmation and pegging pile ownership.
 
 From games, run python3 src/test_center.py and python3 src/test_center.py
-classic fast to exercise centered counts with one through eight cards.
+classic fast to check all eight pegging layouts, visible ranks and suits,
+the total badge, the overlapping animation and collection into both piles.
+Add record to save the 160x144 RGBA frames in /tmp/overlap.raw.
 Run python3 src/test_trick.py and python3 src/test_trick.py solo classic
 to check card capture, full banner coverage, sprite continuity, cleared
 trick positions, badge coordinates and scoring order.

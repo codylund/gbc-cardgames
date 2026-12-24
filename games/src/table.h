@@ -206,6 +206,22 @@ U thinking,slideEnd,tailEnd,pivot;
 void slideFaces(U from,U to,U amount){
  for(;from<to;from++)shadow_OAM[from].x-=amount;
 }
+#define PEG_Y 8
+U overlap;
+// Latch every moving card together before erasing the background row.
+void prepareBoard(void);
+void commitBoard(void);
+void liftPeg(void){
+ U i;
+ prepareBoard();
+ for(i=6;i<slideEnd;i++)shadow_OAM[i].y=16+8*PEG_Y+8*((i%6)/2);
+ vsync();commitBoard();
+}
+// Move the newer cards twice as far as the one they are covering.
+void slidePeg(void){
+ slideFaces(6,slideEnd,1);
+ if(overlap && slideEnd>6)slideFaces(6,slideEnd-6,1);
+}
 void movingFace(U start,U c,U x){
  U j;
  for(j=0;j<6;j++,start++){
@@ -226,8 +242,11 @@ void fly(U c,U sx,U sy,U dx,U dy){
 #ifdef EU
  // Latch the flying face before replacing the upcard with felt.
  if(sy==5 && dy!=HAND_Y)vsync();
+ show();
+#else
+ if(slideEnd>6)liftPeg();else show();
 #endif
- show();tone(55);
+ tone(55);
  for(t=0;t<16;t+=fastCards?2:1){
 #ifdef EU
  positionFlight(sx,sy,dx,dy,t+fastCards);
@@ -236,7 +255,7 @@ void fly(U c,U sx,U sy,U dx,U dy){
  if(thinking)thinkStep();
 
  if(fastCards||t&1){
- slideFaces(6,slideEnd,1);
+ slidePeg();
  if(tailEnd){slideFaces(slideEnd,pivot,255);slideFaces(pivot,tailEnd,1);}
  }
 #endif
@@ -249,10 +268,6 @@ void fly(U c,U sx,U sy,U dx,U dy){
  card(dx,dy,c);show();vsync();
  endFlight();tone(160);
 }
-#ifndef EU
-void prepareBacks(void);
-void commitBacks(void);
-#endif
 // One narrow back per scanline lets even an eight-card count fly together.
 U bx[8],by[8],tx[8],ty[8];
 void route(U i,U x,U y,U dx,U dy){
@@ -264,7 +279,7 @@ void route(U i,U x,U y,U dx,U dy){
 void backs(U count,U middle,U end){
  U i,t,x,y,f,step=fastCards?2:1;
 #ifndef EU
- prepareBacks();
+ prepareBoard();
 #endif
  tone(55);vsync();
  for(t=0;t<=16;t+=step){
@@ -280,7 +295,7 @@ void backs(U count,U middle,U end){
  slideFaces(middle,end,step);
  }
  vsync();
- if(!t)commitBacks();
+ if(!t)commitBoard();
 #else
  if(!t)show();
  vsync();

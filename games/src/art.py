@@ -223,13 +223,36 @@ for aperture in (.23,.50,.78,1):
     for u,v in [(1,0),(-1,0),(0,-1),(0,1)]:cone[y+v][x+u]=3
  focusData.extend(v for t0 in tiles(cone) for v in t0)
 
+# Cribbage reuses the twenty tiles occupied by the other title's wordmark.
+# Keep the rank and suit on the exposed eight pixels of a covered card.
+def peg_edges():
+ edge=grid(8,24)
+ for y in range(21):
+  edge[y]=[3]+[3 if y in (0,19,20) else 2]*7
+ out=[]
+ for i,rows in enumerate(rankRows):
+  if i==9:rows=[23,21,21,21,21,23] # narrow 10
+  for y,bits in enumerate(rows):
+   for x in range(5):edge[2+y][2+x]=1 if bits&(16>>x) else 2
+  out.append(next(tiles(edge)))
+ # Five-pixel miniatures leave white space between markings and borders.
+ marks=([4,14,31,31,4,14],[4,14,4,31,31,4],[10,31,31,14,4,0],[4,14,31,14,4,0]) if '--classic' in sys.argv else (
+        [4,4,14,31,23,14],[1,7,15,29,24,16],[4,6,14,23,19,14],[7,14,31,6,12,24])
+ for rows in marks:
+  for y,bits in enumerate(rows):
+   for x in range(5):edge[10+y][2+x]=1 if bits&(16>>x) else 2
+  out.append(list(tiles(edge))[1])
+ blank=list(tiles(card(' ')))
+ return out+[list(tiles(edge))[2],blank[1],blank[3]]
+cribTiles=t[:144]+peg_edges()+t[164:252]
+assert len(cribTiles)==252
 if '--classic' in sys.argv:
  from pathlib import Path
  import re
  for game in ['Euchre','Cribbage']:
   b=bytearray(Path('../'+game+'.gbc').read_bytes())
   offset=int(re.search(r'([0-9A-F]{8})  _art ',Path('../'+game+'.map').read_text())[1],16)
-  data=bytes(v for tile in (t if game=='Euchre' else t[:252]) for v in tile)
+  data=bytes(v for tile in (t if game=='Euchre' else cribTiles) for v in tile)
   assert b[offset:offset+128]==data[:128]
   b[offset:offset+len(data)]=data
   if game=='Cribbage':
@@ -239,7 +262,9 @@ if '--classic' in sys.argv:
   Path('../../classic').mkdir(exist_ok=True)
   Path('../../classic/'+game+'.gbc').write_bytes(b)
  sys.exit(0)
-open('art.h','w').write('const unsigned char art[]={\n'+',\n'.join(','.join(map(str,r)) for r in t[:252])+'\n#ifdef EU\n,'+','.join(str(v) for tile in t[252:] for v in tile)+'\n#endif\n};\n')
+def tile_text(items):
+ return ',\n'.join(','.join(map(str,r)) for r in items)
+open('art.h','w').write('const unsigned char art[]={\n'+tile_text(t[:144])+',\n#ifdef EU\n'+tile_text(t[144:])+'\n#else\n'+tile_text(cribTiles[144:])+'\n#endif\n};\n')
 
 # Frame, lettering and pointer on the second tile bank.
 raw=open('window.1bpp','rb').read()

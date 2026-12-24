@@ -64,7 +64,9 @@ The crib stays face down on the left until counted. The game cuts
 automatically after discards. A starter jack gives the dealer 2.
 
 Nondealer leads. Play up to 31, counting face cards as 10.
-Played cards center on the felt. The badge at right shows the count.
+Played cards stay in one centered row. After the fifth card, the oldest
+cards overlap. Their ranks and suits stay visible. The badge at right
+shows the count.
 Go is automatic. When the count ends, played cards move together face down
 into each player’s pile. The gold stack is the crib.
 Score 2 for 15 or 31, 2/6/12 for consecutive pairs/triples/quads,

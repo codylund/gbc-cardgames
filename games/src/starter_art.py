@@ -1,34 +1,65 @@
 """Generate an original tile set for a standalone build. Preserve local overrides."""
 from pathlib import Path
 from font import font
+from hashlib import sha256
+
+# Upgrade only the two earlier generated sheets. Preserve custom artwork.
+previous = {
+    'seats.2bpp':'b5ff1984e4434c97678590de44f357b58d914c9b235832a9e13be41b27443cb7',
+    'heads.2bpp':'9eb23cd7441e332a6a44f5a77e4ba93399f9cac9dd2d3f211546f54b30d3c160',
+}
 
 def save(name,data):
-    if not Path(name).exists():
+    if not Path(name).exists() or sha256(Path(name).read_bytes()).hexdigest()==previous.get(name):
         Path(name).write_bytes(bytes(data))
 
-# Player tokens, 16 by 16. The top eleven lines double as scoreboard portraits.
-def token(person,body):
-    a=[[0]*16 for _ in range(16)]
-    def draw(y,pattern):
-        x=(16-len(pattern))//2
-        a[y][x:x+len(pattern)]=map(int,pattern)
-    style=[
-        ['333333','32222223','321221223','3222222223','333333333333'],
-        ['33','33223333','3222222233','33223333223','322311113223'],
-        ['33333333','3222222223','333333333333','322222222223','333311113333'],
-        ['33','332233','3222223333','3322222223','322333311323'],
-        ['333333','31111113','3111111113','3333333333','322222222223']
-    ][person]
-    for y,row in enumerate(style):draw(y,row)
-    for y,row in enumerate(['331111111133','311131131113','311131131113','331111111133','3111331113','33333333'],5):draw(y,row)
-    if person==4:draw(6,'313333333313')
-    if body:
-        for y,row in enumerate(['3332222333','321122221123','3332222333','33222233','33300333'],11):draw(y,row)
-    return bytes(sum(((a[y+j][x+i]>>bit)&1)<<(7-i) for i in range(8))
+# Each row uses transparent, skin, team colour and navy ink. Seat order
+# is different from the score order because the two partners sit opposite.
+def token(rows):
+    pixels=[]
+    for row in rows:
+        assert len(row)<=16, row
+        pixels.append(['.oX#'.index(c) for c in row.center(16,'.')])
+    assert len(pixels)==16
+    return bytes(sum(((pixels[y+j][x+i]>>bit)&1)<<(7-i) for i in range(8))
                  for y in (0,8) for x in (0,8) for j in range(8) for bit in (0,1))
 
-save('heads.2bpp',b''.join(token(i,False) for i in range(5)))
-save('seats.2bpp',b''.join(token(i,True) for i in range(5)))
+# Front views. Keep a transparent margin for the coloured silhouette.
+red = [
+    '######','##XXXXXX##','#XXoXXoXX#','#XXXXXXXX#',
+    '##XXXXXXXX##','###o######o###','#o#oooooooo#o#',
+    '#oo#o#oo#o#oo#','##oo#oo#oo##','##oooooo##','######']
+kris = [
+    '####','##oXXo##','##XXooXX##','#XXX##XXX#',
+    '##XX#oo#XX##','#X##o##o##X#','##X#oooooo#X##',
+    '#X#oo#oo#oo#X#','#X#oo#oo#oo#X#','#X##oooooo##X#','######']
+ethan = [
+    '######','##XXXXXX##','#XXXXXXXX#','#XX####XX#',
+    '##X#oooo#X##','##XXXXXXXX##','#o##########o#',
+    '#o#oo#oo#oo#o#','##oo#oo#oo##','#oooooooo#','######']
+silver = [
+    '###..##','##XXX##X#','#XXXXXXXX##','##XX#XXXXXX#',
+    '#XXX#o#XXX#X#','#XX#ooo##X#X#','#X#o##oo##o#X#',
+    '#X#oo#oo#oo#X#','#XX#oooooo#XX#','#X##oooo##X#','######']
+dealer = [
+    '######','##XXXXXX##','#XXoXXoXX#','##XXooooXX##',
+    '#XX######XX#','#X#oooooo#X#','#o####oo####o#',
+    '#o#Xo####oX#o#','##oooooo##','##ooXXoo##','######']
+heads=[red,kris,ethan,silver,dealer]
+# The side players face the felt. The left seat is mirrored by the CGB.
+side_cap = [
+    '######','##XXXXXX##','#XXXXXXXX#','###oo#XXXXX#',
+    '#XXXXXXX####','#######oo#X#','#o#ooo#o###',
+    '#o#oo#oo##','#oooooo###','##ooo##XX#','######oo#']
+side_fringe = [
+    '###..##','##XXX##X#','##XXXXXXXX#','#XXXXXXXXXX#',
+    '#XX#XX#XXXXX#','#X#o#XX#XXXX#','##o#o#XX##XX#',
+    '#o#oo#X#o#X#','#oooo#X#o##','##ooo##XX#','######XX#']
+jacket=['##X#oo#X##','#oo#XX#oo#','#oo####oo#','##XX##XX##','###..###']
+sleeve=['##X#oo#XX#','#oo#XX#XX#','###X##XX#','#XX#XX##','#######']
+seats=[red+jacket,side_cap+sleeve,kris+jacket,side_fringe+sleeve,dealer+jacket]
+save('heads.2bpp',b''.join(token(rows+['']*5) for rows in heads))
+save('seats.2bpp',b''.join(map(token,seats)))
 
 # Six unique tiles are shared with the dialog renderer.
 frames=[]

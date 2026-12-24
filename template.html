@@ -28,6 +28,10 @@ canvas{display:block;margin:auto;width:80cqw;height:auto;aspect-ratio:10/9;image
 .start{left:50.5cqw}.select{right:51.5cqw}
 .grille{position:absolute;right:6cqw;bottom:6cqw;background:radial-gradient(#352d69 26%, transparent 32%) 0 0/2.5cqw 2.5cqw;width:15cqw;height:7.5cqw;transform:rotate(-20deg)}
 footer{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:13px}footer button{min-height:36px;padding:0 8px;border-radius:9px}footer button:hover{background:#ddd8c9}
+#rom{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 7px;border-radius:9px;color:inherit;text-decoration:none}
+#rom:hover{background:#ddd8c9}
+#rom:focus-visible{outline:3px solid #fa993e}
+@media(max-width:360px),(max-height:555px){footer{flex-wrap:wrap;justify-content:center}footer button,#rom{padding:0 5px}}
 #suits{background:#fffdf4;border:1px solid #ccc6b3}
 dialog{max-width:min(350px,90vw);background:#fffaf0;color:inherit;border:0;border-radius:18px;padding:24px;box-shadow:0 10px 50px #19152f55}dialog::backdrop{background:#201d3688}dialog button{padding:10px 16px;background:#302e48;color:white;border-radius:10px}dialog p{line-height:1.6;font-weight:500}h2{margin:0;font-size:20px}#error{position:absolute;max-width:80%;top:35%;background:white}
 @media(max-width:520px){main,nav,footer{width:min(94vw,63svh)}body{gap:11px}}
@@ -42,7 +46,8 @@ dialog{max-height:90svh}
 <div class=cross><span></span><button class=up data-key=up aria-label=Up></button><button class=left data-key=left aria-label=Left></button><button class=right data-key=right aria-label=Right></button><button class=down data-key=down aria-label=Down></button></div>
 <button class="round b" data-key=B>B</button><button class="round a" data-key=A>A</button><button class="pill select" data-key=select>SELECT</button><button class="pill start" data-key=start>START</button><div class=grille></div></div>
 </main>
-<footer><button id=suits>Type suits ⇄</button><button id=pause>Pause</button><button id=reset>Reset</button><button id=help>Help</button></footer>
+<footer><button id=suits>Type suits ⇄</button><button id=pause>Pause</button><button id=reset>Reset</button><button id=help>Help</button>
+<a id=rom download><svg aria-hidden="true" width="14" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v9m-4-4 4 4 4-4M2 12v4h12v-4"/></svg>ROM</a></footer>
 <dialog id=info><h2>Controls</h2><p><kbd class=cap>A</kbd> Play now<br><kbd class=cap>B</kbd> Settings and How to Play</p><p><kbd>↑</kbd> <kbd>↓</kbd> Choose a row<br><kbd>←</kbd> <kbd>→</kbd> Change a setting</p><p><kbd class=cap>A</kbd> Select or advance dialogue<br><kbd class=cap>B</kbd> Back or request solo</p><p>Cribbage discards<br><kbd class=cap>A</kbd> Raise or lower a card<br><kbd class=cap>A</kbd> Confirm both picks<br><kbd class=cap>B</kbd> Edit picks · <kbd>↓</kbd> Return to Confirm</p><p>Cribbage scoring<br><kbd>←</kbd> <kbd>→</kbd> Review combinations<br><kbd class=cap>A</kbd> Advance or continue from the summary<br><kbd>←</kbd> Reopen the last combination</p><p>Keyboard &nbsp; <kbd>X</kbd> / <kbd>A</kbd> Select &nbsp; <kbd>Z</kbd> / <kbd>B</kbd> Back<br><kbd>Space</kbd> Pause</p><p>Water ♠ and Grass ♣ pair in black.<br>Fire ♥ and Electric ♦ pair in red.</p><p>Each game and suit style keeps a separate match until you close or reload this page.</p><button onclick="this.parentNode.close()">Done</button></dialog>
 <dialog id=confirm><h2>Restart this match?</h2><p>Progress in this match will be lost.</p><button onclick="this.parentNode.close()">Cancel</button> <button id=restart>Restart</button></dialog>
 <div id=error role=alert></div>
@@ -109,10 +114,15 @@ window.onkeydown=e=>{
 window.onkeyup=e=>release(keys[e.code]);window.onblur=clearKeys;
 document.onvisibilitychange=()=>{clearKeys();prev=performance.now()};
 function pause(value){clearKeys();paused=value;$('#pause').textContent=value?'Resume':'Pause'}
+const downloads=roms.map(data=>URL.createObjectURL(new Blob([decode(data)],{type:'application/octet-stream'})));
 async function select(i){
  clearKeys();slot=i;current=null;pause(false);
  document.querySelectorAll('nav button').forEach((el,b)=>el.setAttribute('aria-pressed',b===(i%2)));
  $('#suits').textContent=(i<2?'Type':'Classic')+' suits ⇄';
+ const name=(i%2?'Cribbage':'Euchre')+'-'+(i<2?'Types':'Classic')+'.gbc';
+ const link=$('#rom');
+ link.href=downloads[i];link.download=name;link.title='Download '+name;
+ link.setAttribute('aria-label',link.title);
  try{const s=await(sessions[i]??=create(i));if(slot===i){current=s;draw(s);prev=performance.now()}}
  catch(e){$('#error').textContent='Open this file in a browser with WebAssembly enabled.';console.error(e)}
 }

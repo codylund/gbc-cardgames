@@ -15,11 +15,7 @@ const palette_color_t colors[]={
  F,RGB(31,27,20),RGB(30,9,10),D, F,D,RGB(31,26,8),RGB(18,10,2),
  D,M,W,G, F,RGB(22,1,5),RGB(31,26,8),RGB(18,10,2)};
 const palette_color_t goldInk[]={F,D,RGB(14,18,17),D};
-#ifdef EU
-const palette_color_t lightInk[]={D,W,RGB(30,6,9),RGB(30,21,10)};
-#else
-const palette_color_t lightInk[]={D,W,RGB(30,6,9),G};
-#endif
+const palette_color_t lightInk[]={D,W,RGB(30,6,10),RGB(10,22,31)};
 const palette_color_t timber[]={W,RGB(29,20,12),RGB(19,10,8),D};
 const palette_color_t cast[]={F,RGB(31,27,20),RGB(30,6,10),D,
  F,RGB(31,26,19),RGB(10,22,31),D,
@@ -93,7 +89,7 @@ void seat(U pos,U id,U x,U y,U flip){
  U j,i=20+pos*4;
  for(j=0;j<4;j++,i++){
  set_sprite_tile(i,20+id*4+(j^flip));
- set_sprite_prop(i,(id==2?1:id==4?4:0)|(flip?32:0));
+ set_sprite_prop(i,(id==2?1:0)|(flip?32:0));
  move_sprite(i,GRID_X(x+8,j),GRID_Y(y+16,j));
  }}
 void roomBackground(void){
@@ -149,8 +145,7 @@ void scoreBadge(U p){
  for(i=0;i<faces;i++){
  j=p*faces+i;
  scoreColumn(x,22+4*j,14);scoreColumn(x+1,24+4*j,14);
- set_sprite_tile(36+j,64+j);set_sprite_prop(36+j,p?0:1);
- move_sprite(36+j,12+8*x,19);x+=2;
+ x+=2;
  }
  x=p?18-2*faces:1+2*faces+extra;
  scoreColumn(x,2*(n%10),14);
@@ -322,7 +317,7 @@ void gatherFan(U x,U y,U dx,U dy){
 #include "cards.h"
 #ifdef EU
 #include "ribbon.h"
-const palette_color_t enamel[]={F,D,G,W};
+const palette_color_t enamel[]={F,D,G,RGB(30,6,9), F,D,G,W};
 #endif
 #ifndef EU
 // A repeated strip lets one DMA request shift all 12 diagonal phases
@@ -371,14 +366,14 @@ void init(void){
  set_sprite_data(68,1,art+241u*16u);
  VBK_REG=1;set_bkg_data(PLAQUE,SCORE_TILES,plaques);VBK_REG=0;
 #ifdef EU
- set_sprite_data(64,4,accents);set_sprite_data(19,1,art+233u*16u);
+ set_sprite_data(19,1,art+233u*16u);
 #else
 
- set_sprite_data(64,2,accents);set_sprite_data(19,1,art+240u*16u);
+ set_sprite_data(19,1,art+240u*16u);
 #endif
  set_bkg_palette(0,8,colors);set_sprite_palette(0,8,colors);set_sprite_palette(0,2,cast);set_sprite_palette(4,1,cast+12);
 #ifdef EU
- set_sprite_data(40,24,badges);set_sprite_palette(7,1,enamel);setupRibbon();gb_decompress(euGameData,euGame);
+ set_sprite_data(40,24,badges);set_sprite_palette(6,2,enamel);setupRibbon();gb_decompress(euGameData,euGame);
 #endif
  clear();memset(old,255,360);show();DISPLAY_ON;SHOW_SPRITES;
  NR52_REG=128;NR50_REG=119;NR51_REG=17;

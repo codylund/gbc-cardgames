@@ -22,7 +22,7 @@ def check(start,x,width,assets):
    blank=255-mask[k]
    for plane in (0,1):assert (tiles[k+plane]&blank)==(m[1,stripe+i]&blank),(x,n,i,plane)
 heads=[data[sym['teamHead']+i*192:sym['teamHead']+(i+1)*192] for i in range(4)]
-suits=[data[sym['art']+4416+i*144:sym['art']+4416+(i+1)*144] for i in range(4)]
+suits=[data[sym['art']+268*16+i*144:sym['art']+268*16+(i+1)*144] for i in range(4)]
 seen={12:set(),21:set(),24:set()}
 g.tick(340,False)
 for t in range(2550):

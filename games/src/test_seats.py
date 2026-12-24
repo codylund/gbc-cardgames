@@ -12,7 +12,7 @@ for d in range(4):
    if 22 in m[0x9a00:0x9a14] and m[0x9a02]==6:g.button('right',4)
    else:g.button('a',4)
   g.tick(1,False)
-  if m[sym['maker']]>=4 or m[0,0x99a0]!=240:continue
+  if m[sym['maker']]>=4 or m[0xfe90]!=120 or m[0xfe92]!=64:continue
   assert m[sym['secondBi']]==0
   assert 138 not in (m[0,0x9904],m[0,0x990e],m[0,0x98a9])
   y,x,tile=m[0xfe00:0xfe03]
@@ -24,7 +24,8 @@ for d in range(4):
     else:landed|=y==112 and 40<=x<=120
    if m[sym['size']+d]==6:
     assert confirmed and landed,(d,confirmed,landed)
-    assert all(m[0,0x99a0+32*(i//3)+i%3]==240+i for i in range(6))
+    for i in range(4):
+     assert tuple(m[0xfe90+4*i:0xfe94+4*i])==(120+8*(i//2),12+8*(i%2),64+i,7 if m[sym['tr']]<2 else 6)
     assert (m[0xfe4d]-8,m[0xfe4c]-16)==[(128,104),(24,54),(64,24),(128,54)][d]
     picked=True
   if sum(m[sym['taken']:sym['taken']+4])==5:

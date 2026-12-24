@@ -1,4 +1,5 @@
 from backs import stamp
+from badges import counter, portrait, outline
 from pathlib import Path
 # Interior art. The frame of the card table is independent of the game logic.
 def decode(b):
@@ -148,10 +149,7 @@ digits=[
  [14,16,16,30,17,17,14],[31,1,2,4,8,8,8],[14,17,17,14,17,17,14],[14,17,17,15,1,1,14],[0]*7]
 badges=[]
 for glyph in digits[:6]:
- a=[[0]*16 for _ in range(16)]
- for y,d in enumerate([4,2,1,1,0,0,0,0,0,1,1,2,4]):
-  for x in range(d,15-d):
-   a[y][x]=2 if x in (d,14-d) or y in (0,12) else 1
+ a=counter()
  for y,g in enumerate(glyph):
   for x in range(5):
    if g&(16>>x):a[y+3][x+5]=3
@@ -176,12 +174,12 @@ out+='#ifndef EU\n'+array('pegBadges',b''.join(totals))+'#endif\n'
 # Rounded score badges with team-color accents and room pixels outside the rim.
 heads=Path('heads.2bpp').read_bytes()
 def scoreTiles(room,people):
- art=[];acc=[]
+ art=[]
  def append(a):
   for x in range(0,len(a[0]),8):
    for y in (0,8):art.append(encode([r[x:x+8] for r in a[y:y+8]]))
  def base(w):
-  return [[3 if y in (1,14) else 0 for x in range(w)] for y in range(16)]
+  return [[1 if y in (1,14) else 0 for x in range(w)] for y in range(16)]
  for glyph in digits:
   a=base(8)
   for y,g in enumerate(glyph):
@@ -190,21 +188,15 @@ def scoreTiles(room,people):
   append(a)
  for person in people:
   a=base(16)
-  layer=[[0]*8 for _ in range(8)]
-  for y in range(11):
-   for x in range(16):
-    off=person*64+(2*(y//8)+x//8)*16
-    v=decode(heads[off:off+16])[y%8][x%8]
-    if y==10 and (x<4 or x>11):continue
-    if v:a[y+3][x]=[0,1,0,0][v]
-    if 4<=x<12 and y<8 and v==2:layer[y][x-4]=2
-  if person==0:
-   for y,row in enumerate(['.######.','##....##','#..##..#','########','########']):
-    for x,c in enumerate(row):layer[y+1][x]=2 if c=='#' else 1
-  if person==4:
-   for x in (1,2,5,6):layer[7][x]=2
-   for x in range(2,6):layer[6][x]=2
-  acc.append(encode(layer));append(a)
+  # Carry the banner silhouette into the score without spending OAM
+  # on separate caps. Both teams share one four-colour background palette.
+  mask=[[0]*16 for _ in range(16)]
+  mask[3:14]=portrait(heads,person)
+  ink=3 if person in (0,1) else 2
+  for y,row in enumerate(outline(mask)):
+   for x,v in enumerate(row):
+    if v:a[y][x]=(0,1,ink,0)[v]
+  append(a)
  # The inner end moves one tile for each additional score digit.
  for tx in ([0,19,6,13,7,12] if len(people)==4 else [0,19,4,15,5,14,6,13]):
   a=[]
@@ -217,7 +209,7 @@ def scoreTiles(room,people):
    a.append(row)
   append(a)
  assert len(tiles)+len(art)+int(out.split("#define EDGE_TILES ")[-1].split()[0])<=128
- return '#define SCORE_TILES '+str(len(art))+'\n'+array('plaques',b''.join(art))+array('accents',b''.join(acc))
+ return '#define SCORE_TILES '+str(len(art))+'\n'+array('plaques',b''.join(art))
 out+='#ifdef EU\n'+scoreTiles(eu,[0,1,2,3])+'#else\n'+scoreTiles(cr,[0,4])+'#endif\n'
 # Euchre trick collection. Keep each scale centered on the same 16x24 canvas.
 stackFrames=[]
@@ -287,7 +279,7 @@ eu=''.join(branch(True))+array('results',bytes(8)+movingEdges+bytes(24)+Path('re
 from matchup import versus
 eu+=array('intro',versus(encode))
 crib=''.join(branch(False))
-for name,base,limit,names in [('euTrim',0xc800,0xd400,'borders edgeArt'),('euIntro',0xc800,0xd400,'intro'),('euGame',0xd500,0xde00,'roomMap stackFrames results'),('euBoot',0xd400,0xde00,'roomTiles plaques players accents badges'),('felt',0xc800,0xd300,'roomMap edgeIds edgeArt borders'),('boot',0xd500,0xdd00,'roomTiles plaques slashTiles players accents')]:
+for name,base,limit,names in [('euTrim',0xc800,0xd400,'borders edgeArt'),('euIntro',0xc800,0xd400,'intro'),('euGame',0xd500,0xde00,'roomMap stackFrames results'),('euBoot',0xd400,0xde00,'roomTiles plaques players badges'),('felt',0xc800,0xd300,'roomMap edgeIds edgeArt borders'),('boot',0xd500,0xdd00,'roomTiles plaques slashTiles players')]:
  source=eu if name.startswith('eu') else crib
  data=b''
  for k in names.split():

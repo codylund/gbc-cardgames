@@ -26,7 +26,8 @@ async function verify(path){
   if(recording!==null&&i>=340&&i<2100)fs.writeSync(recording,Buffer.from(m.HEAPU8.buffer,fb,92160))
   // Inspect actual play frames, including the first lead after a trick.
   // The felt must not flash the alternate font bank's mint color.
-  if(i>450&&rd(0xfe00+36*4)===19){
+  // The dealer marker is present from the first deal through each hand.
+  if(i>450&&rd(0xfe00+19*4)!==0&&rd(0xfe02+19*4)===19){
    if(rgba.subarray(32*160,88*160).includes(0xffb0f060))flashes++
    if(rd(0xfe00)>0&&rd(0xfe02)>=96&&rd(0xfe02)<=138){
     plays++

@@ -179,19 +179,19 @@ def scoreTiles(room,people):
   for x in range(0,len(a[0]),8):
    for y in (0,8):art.append(encode([r[x:x+8] for r in a[y:y+8]]))
  def base(w):
-  return [[1 if y in (1,14) else 0 for x in range(w)] for y in range(16)]
- for glyph in digits:
+  return [[1 if y==1 else 0 for x in range(w)] for y in range(16)]
+ for glyph in digits[:10]:
   a=base(8)
   for y,g in enumerate(glyph):
    for x in range(5):
-    if g&(16>>x):a[y+4][x+1]=1
+    if g&(16>>x):a[y+6][x+1]=1
   append(a)
  for person in people:
   a=base(16)
   # Carry the banner silhouette into the score without spending OAM
   # on separate caps. Both teams share one four-colour background palette.
   mask=[[0]*16 for _ in range(16)]
-  mask[3:14]=portrait(heads,person)
+  mask[4:15]=portrait(heads,person)
   ink=3 if person in (0,1) else 2
   for y,row in enumerate(outline(mask)):
    for x,v in enumerate(row):
@@ -202,13 +202,28 @@ def scoreTiles(room,people):
   a=[]
   for y in range(16):
    row=decode(tiles[room[tx+(300 if y<8 else 0)]-128])[y%8]
-   cut=[7,6,5,4,3,3,3,3,3,3,3,3,4,5,6,7][y]
+   cut=max(3,7-y)
    for x in range(8):
     u=x if tx==0 or 10<=tx<19 else 7-x
-    if u>=cut:row[x]=0 if u==cut+1 and 1<=y<=14 else 3
+    if u>=cut:row[x]=0 if u==cut+1 and 1<=y else 3
    a.append(row)
   append(a)
- assert len(tiles)+len(art)+int(out.split("#define EDGE_TILES ")[-1].split()[0])<=128
+ # The last four pixels of each 20px plaque share a straight lower
+ # rim and a rounded end. Flip the end tile for the right edge.
+ for end in (False,True):
+  bottom=[]
+  for y in range(8):
+   row=[2 if y==0 else 0 if y==1 else 1]*8
+   if y<4:
+    cut=4+y if end else 0
+    for x in range(cut,8):
+     row[x]=0 if (end and x==cut+1 and y<3) or (not end and y==2) else 3
+   bottom.append(row)
+  art.append(encode(bottom))
+ # Keep VRAM clear of the ribbon at 246 and counting stripes at 231.
+ euGame=len(people)==4
+ edgeCount=int(out.split("#define EDGE_TILES ")[1 if euGame else 2].split()[0])
+ assert 128+(len(tiles) if euGame else crSize)+len(art)+edgeCount<=(246 if euGame else 231)
  return '#define SCORE_TILES '+str(len(art))+'\n'+array('plaques',b''.join(art))
 out+='#ifdef EU\n'+scoreTiles(eu,[0,1,2,3])+'#else\n'+scoreTiles(cr,[0,4])+'#endif\n'
 # Euchre trick collection. Keep each scale centered on the same 16x24 canvas.

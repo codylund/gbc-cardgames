@@ -5,7 +5,7 @@ const U px[]={9,5,9,13},py[]={7,5,4,5};
 // Opponents play from the inside edge of their seat. The whole
 // 16x24 flight sprite clears the seated character, even at rest.
 const U fx[]={9,3,9,15},fy[]={HAND_Y,4,3,4};
-const U badgeX[]={141,8,89,136},badgeY[]={104,34,16,34};
+const U badgeX[]={141,8,89,136},badgeY[]={104,34,18,34};
 void trickCounts(void){
  U i,p,j;
  for(p=0;p<4;p++)for(j=0;j<4;j++){

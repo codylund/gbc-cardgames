@@ -47,7 +47,7 @@ def inspect():
   if (x,y)==(104,74):target=1
  if tile==70 and last!=70:folds+=1
  if tile==12 and last in (6,12) and folds:
-  dest=([141,8,89,136][winner]+8,[104,34,16,34][winner]+11)
+  dest=([141,8,89,136][winner]+8,[104,34,18,34][winner]+11)
   landed|=(x,y)==dest
  last=tile
  edge=get('ribbonX')

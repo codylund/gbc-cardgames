@@ -131,6 +131,8 @@ void marker(U x,U y){
 #define PLAQUE ((U)(128u+ROOM_TILES+EDGE_TILES))
 void scoreColumn(U x,U id,U color){
  put(x,0,PLAQUE+id,color);put(x,1,PLAQUE+id+1,color);
+ if(color==14)put(x,2,(U)(PLAQUE+(SCORE_TILES-2u)),12);
+ else put(x,2,(U)(PLAQUE+(SCORE_TILES-1u)),(x==19||(x>0&&x<10))?44:12);
 }
 void scoreBadge(U p){
  U n=score[p],i,j,x;
@@ -139,12 +141,12 @@ void scoreBadge(U p){
 #else
  U faces=1,extra=(n>=10)+(n>=100);
 #endif
- scoreColumn(p?19:0,22+8*faces+2*p,12);
- scoreColumn(p?17-2*faces-extra:2+2*faces+extra,26+8*faces+4*extra+2*p,12);
+ scoreColumn(p?19:0,20+8*faces+2*p,12);
+ scoreColumn(p?17-2*faces-extra:2+2*faces+extra,24+8*faces+4*extra+2*p,12);
  x=p?19-2*faces:1;
  for(i=0;i<faces;i++){
  j=p*faces+i;
- scoreColumn(x,22+4*j,14);scoreColumn(x+1,24+4*j,14);
+ scoreColumn(x,20+4*j,14);scoreColumn(x+1,22+4*j,14);
  x+=2;
  }
  x=p?18-2*faces:1+2*faces+extra;
@@ -329,7 +331,7 @@ void scrollLines(void){
  if(!(LCDC_REG&LCDCF_WINON))return;
  bank=VBK_REG;VBK_REG=1;
  HDMA1_REG=0xd3;HDMA2_REG=phase;
- HDMA3_REG=14;HDMA4_REG=64;HDMA5_REG=11;
+ HDMA3_REG=14;HDMA4_REG=128;HDMA5_REG=11;
  VBK_REG=bank;
  phase=phase==176?0:phase+16;
 }
@@ -352,12 +354,12 @@ void init(void){
 #else
  set_sprite_data(36,4,players);
  LCDC_REG|=LCDCF_WIN9C00;WY_REG=0;
- VBK_REG=1;set_bkg_data(227,13,slashTiles);
+ VBK_REG=1;set_bkg_data(231,13,slashTiles);
  memset((void*)0x9c00,0x8f,32*18);VBK_REG=0;
  for(U i=0;i<18;i++){
  U*row=(U*)(0x9c00u+32u*i);
- row[0]=227;
- for(U x=1;x<20;x++)row[x]=228+(x+i)%12;
+ row[0]=231;
+ for(U x=1;x<20;x++)row[x]=232+(x+i)%12;
  }
  memcpy(speedLines,slashTiles+16,192);
  memcpy(speedLines+192,speedLines,192);

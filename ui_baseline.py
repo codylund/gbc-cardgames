@@ -214,8 +214,20 @@ def check_badges(frame, trump=None):
         return {frame.getpixel((x+i, y+j)) for i in range(w) for j in range(h)}
 
     blue, red, gold = (80, 176, 248), (240, 48, 80), (248, 192, 64)
-    for x, color in [(8, blue), (136, red)]:
-        assert pixels(x, 2, 16, 12) & {blue, red} == {color}
+    portraits = [(8, blue), (136, red)]
+    if trump is not None:
+        portraits += [(24, blue), (120, red)]
+    for x, color in portraits:
+        assert pixels(x, 2, 16, 16) & {blue, red} == {color}
+        # The 13-pixel portrait rounds to the upper half of a 20-pixel badge.
+        rows = [y for y in range(20) if color in pixels(x, y, 16, 1)]
+        assert (min(rows), max(rows)) == (3, 15)
+        assert pixels(x, 1, 16, 1) == pixels(x, 18, 16, 1) == {(248, 240, 208)}
+    # Each end cap mirrors the upper trim. These tiles sit beside
+    # the animated ribbon in VRAM, so check them while it is moving.
+    for x in (7, 152):
+        for y in range(4):
+            assert frame.getpixel((x,y)) == frame.getpixel((x,19-y))
     if trump is None:
         assert pixels(72, 8, 16, 16) & {blue, red} == {red}
         return
@@ -228,8 +240,6 @@ def check_badges(frame, trump=None):
     assert len(rim(4)) == 36 and rim(4) == rim(141)
     white, scarlet = (248, 240, 208), (240, 48, 72)
     assert pixels(8, 107, 7, 7) & {white, scarlet} == {white if trump < 2 else scarlet}
-    for x, color in [(24, blue), (120, red)]:
-        assert pixels(x, 2, 16, 12) & {blue, red} == {color}
 
 
 def euchre(g, start):

@@ -2,10 +2,13 @@
 from pathlib import Path
 import re
 import sys
+from PIL import Image, ImageChops
 from pyboy import PyBoy
 
 classic = 'classic' in sys.argv
 fast = 'fast' in sys.argv
+style = 'classic' if classic else 'types'
+reference = Image.open(Path(__file__).with_name('screens') / f'pegging-{style}.png').convert('RGB')
 rom = Path('../classic' if classic else '.')/'Cribbage.gbc'
 sym = {k:int(a,16) for a,k in re.findall(r'([0-9A-F]{8})  _(\w+)',Path('Cribbage.map').read_text())}
 g = PyBoy(str(rom), window='null', sound_emulated=False)
@@ -64,6 +67,20 @@ def check_row(n):
     # No pegging faces can reappear above the row, next to the crib.
     assert not any(not tile(x,4,1)&8 and (96<=tile(x,4)<122 or 144<=tile(x,4)<162) for x in range(8,15))
 
+def check_screen(n):
+    # The reference stacks the four settled rows, including the running total.
+    y = (n - 5) * 24
+    expected = reference.crop((0, y, 96, y + 24))
+    actual = g.screen.image.convert('RGB').crop((40, 64, 136, 88))
+    diff = ImageChops.difference(actual, expected)
+    bounds = diff.getbbox()
+    if bounds:
+        out = Path('../test-results') / f"pegging-{style}-{'fast' if fast else 'normal'}-{n}"
+        out.mkdir(parents=True, exist_ok=True)
+        for name, image in [('actual', actual), ('expected', expected), ('diff', diff)]:
+            image.save(out / f'{name}.png')
+        raise AssertionError(f'Pegging row mismatch at {bounds}, see {out}')
+
 g.tick(340,False)
 press('a',190)
 press('a',405)
@@ -101,6 +118,8 @@ for frame in range(1800):
             g.tick(1,True)
             if record:record.write(g.screen.image.tobytes('raw','RGBA'))
         check_row(n)
+        if n >= 5:
+            check_screen(n)
         seen.add(n)
         if record:g.screen.image.resize((640,576),0).save(f'/tmp/overlap{n}.png')
     if 8 in seen and not n and m[0xfe02]==94:

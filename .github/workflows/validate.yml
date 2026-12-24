@@ -1,0 +1,49 @@
+name: Validate Pocket Table
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Build and test cartridges
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install GBDK 4.4.0 and test dependencies
+        run: |
+          curl -fsSL --retry 3 https://github.com/gbdk-2020/gbdk-2020/releases/download/4.4.0/gbdk-linux64.tar.gz -o "$RUNNER_TEMP/gbdk.tar.gz"
+          echo "8a292e767610ccfa73c2c14d73e7900075b425f68329f1a8eb7697015915edad  $RUNNER_TEMP/gbdk.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gbdk.tar.gz" -C "$RUNNER_TEMP"
+          echo "GBDK=$RUNNER_TEMP/gbdk" >> "$GITHUB_ENV"
+          python -m pip install -r requirements-dev.txt
+      - name: Build both games and the offline browser player
+        run: make
+      - name: Run rules, ROM and emulator checks
+        run: make check
+      - name: Verify and package tested outputs
+        run: python3 package_release.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pocket-table
+          path: dist/release/
+          if-no-files-found: error
+          retention-days: 14

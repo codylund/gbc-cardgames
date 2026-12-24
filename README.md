@@ -40,6 +40,14 @@ Use `make test` to rebuild first. Linker maps must match the tested ROMs. [Indiv
 - PyBoy runs the ROMs headlessly. The tests cover full games, pickups from all four seats, every pair of Cribbage discards, centered hands, motion, rail overlap, banners and scoring screens.
 - Node runs the same binjgb WebAssembly core as the browser. The Euchre checks inspect frames for flashes, interrupted borders and cards covering players.
 
+## Pull requests and releases
+
+[Validation](.github/workflows/validate.yml) runs on pull requests, pushes to main and manual runs from the Actions tab. It builds from source, runs the test suite, compares each cartridge to the copy in the browser player, and uploads the files as the `pocket-table` artifact for 14 days.
+
+[Releases](.github/workflows/release.yml) run when you push a stable version tag matching `vMAJOR.MINOR.PATCH`, such as `v1.0.0`. The tagged commit runs the same validation. On success the release job verifies the checksums and publishes the tested artifact with generated notes. Each release includes four individual ROMs, the offline player, a bundle with the guide and emulator license, and `SHA256SUMS`.
+
+To preview the files locally after a successful build and test, run `python3 package_release.py` and inspect `dist/release/`.
+
 ## Shared code
 
 [hand.h](games/src/hand.h) centers the hand on the 160-pixel display. Each 16-pixel card adds eight pixels on either side of center. Five pixels of each card cover the near rail. Card selection, dimming, and restoring the rail use the same renderer in both games.

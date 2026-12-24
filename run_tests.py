@@ -7,7 +7,8 @@ games = Path(__file__).resolve().parent / "games"
 checks = [
     "src/test_hand.py", "src/test_hand.py classic",
     "src/test_piles.py", "src/test_seats.py Euchre", "src/test_deal.py",
-    "src/test_center.py", "src/test_center.py classic fast",
+    "src/test_center.py", "src/test_center.py fast",
+    "src/test_center.py classic", "src/test_center.py classic fast",
     "src/test_routes.py Cribbage", "src/test_routes.py Euchre",
     "src/test_trick.py", "src/test_trick.py solo classic",
     "src/test_matchup.py", "src/test_overlay.py", "src/test_overlay.py classic",

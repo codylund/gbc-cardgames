@@ -1,24 +1,10 @@
 #define EU
 #include "table.h"
-U h[4][6],size[4],tr,up,maker,out,played[4],wins[2],taken[4],lead,high,best,goal,stick;
-
-const U suitIcon[]={91,93,94,95};
+#include "euchre_rules.h"
 const U px[]={9,5,9,13},py[]={7,5,4,5};
 // Opponents play from the inside edge of their seat. The whole
 // 16x24 flight sprite clears the seated character, even at rest.
 const U fx[]={9,3,9,15},fy[]={HAND_Y,4,3,4};
-U effective(U c){return rank(c)==10&&suit(c)==(tr^1)?tr:suit(c);}
-U power(U c){
- U s=effective(c);
- if(s==tr&&rank(c)==10)return suit(c)==tr?60:59;
- return (s==tr?40:s==lead?20:0)+(rank(c)?rank(c):13);
-}
-U options(U p,U discard){
- U i,m=0;
- if(!discard&&lead<4)for(i=0;i<size[p];i++)if(effective(h[p][i])==lead)m|=1<<i;
- return m?m:(1<<size[p])-1;
-}
-U choices;
 const U badgeX[]={141,8,89,136},badgeY[]={104,34,16,34};
 void trickCounts(void){
  U i,p,j;
@@ -88,47 +74,24 @@ U humanBid(U round,U forced){
  if(k&15)yes=!yes;
  }
  }}
+#include "euchre_cpu.h"
 U bid(U p,U round){
- U i,s,c,v,b=0,choice=4,forced=round&&stick&&p==dealer;
- if(!p)return humanBid(round,forced);
- for(s=0;s<4;s++){
- if((s==suit(up))==round)continue;
- tr=s;v=0;
- for(i=0;i<5;i++){
- c=h[p][i];if(effective(c)==s)v+=power(c)>=59?5:rank(c)==0?4:3;
- else if(!rank(c))v+=2;
- }
- if(!round){if(p==dealer)v+=rank(up)==10?5:3;else if((p^2)==dealer)v+=2;}
- if(v>=b){choice=s;b=v;}
- }
- if(b<10&&!forced)return 4;
- if(b>=17)out=p^2;
- return choice;
+ U forced=round&&stick&&p==dealer;
+ return p?cpuBid(p,round,forced):humanBid(round,forced);
 }
 const U turns[]={1,2,3,1, 2,2,3,0, 1,3,3,0, 1,2,0,0, 1,2,3,0};
 U advance(U p){return turns[out*4+p];}
 U pick(U p,U discard){
- U i,k,a=99,weak=99,w=99,win=99,v;
+ U i,k;
  choices=options(p,discard);
- if(!p){
- for(i=0;!(choices&(1<<i));i++);
+ if(p)return cpuPick(p,discard,choices);
+ i=firstLegal(choices);
  for(;;){
  table(i,discard?"DISCARD":"");
  k=key();
  if(k&J_A)return i;
- if(k&15)do{i=move(i,size[0],k);}while(!(choices&(1<<i)));
- }}
- for(i=0;i<size[p];i++){
- if(!(choices&(1<<i)))continue;
- v=power(h[p][i]);
- if(v<w){weak=i;w=v;}
- if(v>high&&v<win){a=i;win=v;}
+ if(k&15)i=nextLegal(i,size[0],choices,k);
  }
- if(discard||a==99||(lead<4&&(p^2)==best))return weak;
- if(lead==4){
- for(i=0;i<size[p];i++)if(power(h[p][i])>power(h[p][a]))a=i;
- }
- return a;
 }
 // Vertically foreshorten the back and then the face around the card center.
 // Alternate the two unused six-tile ranges so updates stay off screen.
@@ -174,8 +137,8 @@ void trickSprite(U x,U y,U base,U ink){
  U i;
  for(i=0;i<6;i++){
  set_sprite_tile(i,base+i);set_sprite_prop(i,ink);
- move_sprite(i,x+8+8*(i%2),y+16+8*(i/2));
  }
+ moveFace(x+8,y+16);
 }
 // Lift the actual winner from its seat. The remaining faces stay on the
 // felt until the window has crossed the full width of the table.

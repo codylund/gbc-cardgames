@@ -47,7 +47,7 @@ def versus(encode):
                 tile=player*12+j
                 put(x+j%4,row+j//4,tile if tile<32 else 96+tile-32,team)
         for x in range(3,17):put(x,row+4,32,team)
-        for x,word in ([(4,'RED'),(12,'KRIS')] if team==5 else [(3,'CHRIS'),(11,'SILVER')]):
+        for x,word in ([(4,'RED'),(12,'KRIS')] if team==5 else [(3,'ETHAN'),(11,'SILVER')]):
             for i,c in enumerate(word):put(x+i,row+4,ord(c),team)
         put(2,row+4,122,team);put(17,row+4,122,team|96)
     # Center odd-length names to the pixel with half-tile offsets.
@@ -55,7 +55,7 @@ def versus(encode):
     import re
     from pathlib import Path
     font=bytes(map(int,re.search(r'art\[\]=\{([\d,\n]+)',Path('art.h').read_text())[1].replace('\n','').rstrip(',').split(',')))
-    for name,x,y,p in [('RED',4,6,5),('CHRIS',3,15,7)]:
+    for name,x,y,p in [('RED',4,6,5),('ETHAN',3,15,7)]:
         for i in range(len(name)+1):
             left=ord(name[i-1]) if i else 32
             right=ord(name[i]) if i<len(name) else 32

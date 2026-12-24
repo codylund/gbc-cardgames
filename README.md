@@ -7,6 +7,26 @@ Two standalone Game Boy Color games with a touch-friendly browser emulator. Each
 
 Press **A** to play or **B** to open settings. The [player guide](games/Readme.txt) covers controls and rules. Both games keep matches in memory. Refreshing the browser resets them.
 
+## Screenshots
+
+**Euchre · Classic suits**
+
+<p>
+  <img src="docs/screenshots/euchre-matchup.png" width="32%" alt="Red and Kris face Ethan and Silver in the opening matchup">
+  <img src="docs/screenshots/euchre-play.png" width="32%" alt="Two legal cards and three dimmed cards while following suit">
+  <img src="docs/screenshots/euchre-trick.png" width="32%" alt="Silver’s trick banner with the winning card">
+</p>
+
+**Cribbage · Element suits**
+
+<p>
+  <img src="docs/screenshots/cribbage-discard.png" width="32%" alt="Two raised cards ready to discard to the crib">
+  <img src="docs/screenshots/cribbage-pegging.png" width="32%" alt="Four pegging cards and a running total of 31">
+  <img src="docs/screenshots/cribbage-count.png" width="32%" alt="A three-card run under the scoring spotlight">
+</p>
+
+[Refresh these screenshots](#refresh-the-screenshots)
+
 ## Build
 
 Use Linux, Python 3.10 or newer, GNU Make and [GBDK 2020 version 4.4.0](https://github.com/gbdk-2020/gbdk-2020/releases/tag/4.4.0). Set GBDK to the unpacked directory containing bin/lcc and bin/gbcompress.
@@ -34,13 +54,19 @@ python3 -m pip install -r requirements-dev.txt
 make check
 ```
 
-Use `make test` to rebuild first. Linker maps must match the tested ROMs. [Individual commands](games/Building.txt) are useful when working on a single animation.
+Use `make test` to rebuild first. See [ROM regression tests](TESTING.md) for the screen references, CPU fixtures and failure artifacts. Linker maps must match the tested ROMs. [Individual commands](games/Building.txt) are useful when working on a single animation.
 
 - Host C tests exercise trump, legal moves, pegging and scoring, including 50,000 sampled combinations.
 - PyBoy runs the ROMs headlessly. The tests cover full games, pickups from all four seats, every pair of Cribbage discards, centered hands, motion, rail overlap, banners and scoring screens.
 - Node runs the same binjgb WebAssembly core as the browser. The Euchre checks inspect frames for flashes, interrupted borders and cards covering players.
 
 The browser player is for manual testing only. Automated gameplay tests drive the cartridges directly. For Cribbage, PyBoy compares the row and total after cards five through eight against [reference images](games/src/screens) at both speeds and with both suit sets. A mismatch saves the expected row, the actual row and a pixel difference in `test-results/`. GitHub Actions uploads those images as `pegging-screen-diffs`.
+
+### Refresh the screenshots
+
+With GBDK configured and the test dependencies installed, run `make screenshots` to rebuild the cartridges and capture all six images. If the ROMs and linker maps are already current, run `python3 capture_screenshots.py` directly.
+
+[The capture script](capture_screenshots.py) replays both games in PyBoy and saves crisp 2× PNGs in [docs/screenshots](docs/screenshots). It leaves the regression references untouched. Review and commit the updated PNGs with your UI changes.
 
 ## Pull requests and releases
 
@@ -64,7 +90,7 @@ gh api --method POST repos/codylund/gbc-cardgames/rulesets --input .github/rules
 
 [hand.h](games/src/hand.h) centers the hand on the 160-pixel display. Each 16-pixel card adds eight pixels on either side of center. Five pixels of each card cover the near rail. Card selection, dimming, and restoring the rail use the same renderer in both games.
 
-[table.h](games/src/table.h) handles the shared scene and flights. Euchre uses a sliding tile strip in [motion.h](games/src/motion.h) so a six-card pickup fits within hardware sprite limits. Cribbage uses sprite groups for simultaneous discard and pegging movement. The game-specific rules and computer players live in [Euchre.c](games/src/Euchre.c) and [Cribbage.c](games/src/Cribbage.c).
+[table.h](games/src/table.h) handles the shared scene and flights. Euchre uses a sliding tile strip in [motion.h](games/src/motion.h) so a six-card pickup fits within hardware sprite limits. Cribbage uses sprite groups for simultaneous discard and pegging movement. [cards.h](games/src/cards.h) handles sorting, removal, wrapping and navigation across legal slots. The [Euchre CPU](games/src/euchre_cpu.h) and [Cribbage CPU](games/src/cribbage_cpu.h) use their own rules and deal state. The game loops own input, timing and animation.
 
 ## Artwork and emulator
 

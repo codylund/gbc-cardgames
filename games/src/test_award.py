@@ -30,7 +30,7 @@ for team,kind,points in [(0,0,1),(1,1,2),(0,2,2),(1,2,4)]:
    assert m[sym['score']+team]==points and m[sym['score']+1-team]==0
    assert path[0]==(80,76) and path[-1]==((124 if team else 44),20) and len(set(path))>12,path
    line=bytes(m[sym["headline"]:sym["headline"]+26]).split(bytes([0]))[0]
-   assert line==((b"RED + KRIS",b"CHRIS + SILVER")[team]+(b" MADE IT",b" EUCHRE!",b" MARCH!")[kind]),line
+   assert line==((b"RED + KRIS",b"ETHAN + SILVER")[team]+(b" MADE IT",b" EUCHRE!",b" MARCH!")[kind]),line
    print(team,kind,points,'arrived',flush=True);break
  else:raise AssertionError((team,kind,points,path))
 g.stop(False)

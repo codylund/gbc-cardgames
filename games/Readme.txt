@@ -23,7 +23,7 @@ Use Left and Right to cycle through the legal cards.
 EUCHRE
 A full-screen matchup introduces both teams before the first deal.
 It advances automatically.
-You play as Red with Kris against Chris and Silver. Choose a target of 10, 5 or 7.
+You play as Red with Kris against Ethan and Silver. Choose a target of 10, 5 or 7.
 On the Dealer row choose PASS or STICK.
 By default, eight passes move the deal to the next player.
 Each top corner shows both partners and their shared score. Gold-edged

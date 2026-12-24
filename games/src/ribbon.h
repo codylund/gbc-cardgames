@@ -105,8 +105,8 @@ void composite(U x,U width,U offset,const U *src){
  }
 }
 // One centered line rides in the window with the portraits.
-// Seat order: Red, Chris, Kris, Silver.
-const char *names[]={"RED","CHRIS","KRIS","SILVER"};
+// Seat order: Red, Ethan, Kris, Silver.
+const char *names[]={"RED","ETHAN","KRIS","SILVER"};
 U secondBid,alone;
 char headline[26];
 // Shift each 1bpp glyph row into a pair of neighboring tile columns.
@@ -130,7 +130,7 @@ void caption(U kind,U who,U award){
  U i,j,x,*dst,*buf=(U*)panels;
  const U *src;
  if(kind==HAND_BAND){
- name=who?"CHRIS + SILVER":"RED + KRIS";
+ name=who?"ETHAN + SILVER":"RED + KRIS";
  verb=award<16?" MADE IT":award<32?" EUCHRE!":" MARCH!";
  }else if(kind==TRICK_BAND)verb=" WINS TRICK";
  else if(secondBid)verb=alone?" CALLS SOLO":" CALLS TRUMP";

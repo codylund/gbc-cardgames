@@ -7,6 +7,26 @@ Two standalone Game Boy Color games with a touch-friendly browser emulator. Each
 
 Press **A** to play or **B** to open settings. The [player guide](games/Readme.txt) covers controls and rules. Both games keep matches in memory. Refreshing the browser resets them.
 
+## Screenshots
+
+**Euchre · Classic suits**
+
+<p>
+  <img src="docs/screenshots/euchre-matchup.png" width="32%" alt="Red and Kris face Chris and Silver in the opening matchup">
+  <img src="docs/screenshots/euchre-play.png" width="32%" alt="Two legal cards and three dimmed cards while following suit">
+  <img src="docs/screenshots/euchre-trick.png" width="32%" alt="Silver’s trick banner with the winning card">
+</p>
+
+**Cribbage · Element suits**
+
+<p>
+  <img src="docs/screenshots/cribbage-discard.png" width="32%" alt="Two raised cards ready to discard to the crib">
+  <img src="docs/screenshots/cribbage-pegging.png" width="32%" alt="Four pegging cards and a running total of 31">
+  <img src="docs/screenshots/cribbage-count.png" width="32%" alt="A three-card run under the scoring spotlight">
+</p>
+
+[Refresh these screenshots](#refresh-the-screenshots)
+
 ## Build
 
 Use Linux, Python 3.10 or newer, GNU Make and [GBDK 2020 version 4.4.0](https://github.com/gbdk-2020/gbdk-2020/releases/tag/4.4.0). Set GBDK to the unpacked directory containing bin/lcc and bin/gbcompress.
@@ -41,6 +61,12 @@ Use `make test` to rebuild first. See [ROM regression tests](TESTING.md) for the
 - Node runs the same binjgb WebAssembly core as the browser. The Euchre checks inspect frames for flashes, interrupted borders and cards covering players.
 
 The browser player is for manual testing only. Automated gameplay tests drive the cartridges directly. For Cribbage, PyBoy compares the row and total after cards five through eight against [reference images](games/src/screens) at both speeds and with both suit sets. A mismatch saves the expected row, the actual row and a pixel difference in `test-results/`. GitHub Actions uploads those images as `pegging-screen-diffs`.
+
+### Refresh the screenshots
+
+With GBDK configured and the test dependencies installed, run `make screenshots` to rebuild the cartridges and capture all six images. If the ROMs and linker maps are already current, run `python3 capture_screenshots.py` directly.
+
+[The capture script](capture_screenshots.py) replays both games in PyBoy and saves crisp 2× PNGs in [docs/screenshots](docs/screenshots). It leaves the regression references untouched. Review and commit the updated PNGs with your UI changes.
 
 ## Pull requests and releases
 

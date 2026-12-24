@@ -13,3 +13,4 @@ __pycache__/
 games/src/art.h
 games/src/room.h
 dist/
+test-results/

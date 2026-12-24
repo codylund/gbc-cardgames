@@ -39,6 +39,14 @@ jobs:
         run: make
       - name: Run rules, ROM and emulator checks
         run: make check
+      - name: Save mismatched pegging frames
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pegging-screen-diffs
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Verify and package tested outputs
         run: python3 package_release.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

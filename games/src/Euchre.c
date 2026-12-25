@@ -22,7 +22,7 @@ void trickCounts(void){
  set_sprite_tile(i,64+j);set_sprite_prop(i,tr<2?7:6);
  move_sprite(i,8+160-15-badgeX[0]+8*(j%2),badgeY[0]+16+8*(j/2));
  }}
-void table(U sel,const char*msg){
+void table(U sel){
  U p;
  interior(out);seatScores();trickCounts();
  if(maker<4){
@@ -30,7 +30,6 @@ void table(U sel,const char*msg){
  }
  if(maker==4&&!secondBid)card(9,5,up);
 
- if(*msg)center(16,msg,0);
  hand(h[0],size[0],sel,sel<size[0]?choices:255);
 }
 void bidBoard(void){
@@ -89,12 +88,14 @@ U bid(U p,U round){
 const U turns[]={1,2,3,1, 2,2,3,0, 1,3,3,0, 1,2,0,0, 1,2,3,0};
 U advance(U p){return turns[out*4+p];}
 U pick(U p,U discard){
- U i,k;
+ U i,k,j;
  choices=options(p,discard);
  if(p)return cpuPick(p,discard,choices);
  i=firstLegal(choices);
  for(;;){
- table(i,discard?"DISCARD":"");
+ table(i);
+ // Two rows of eight tiles centered one tile above the six-card hand.
+ if(discard)for(j=0;j<16;j++)put(6+j%8,HAND_Y-3+j/8,14+j,2);
  k=key();
  if(k&J_A)return i;
  if(k&15)i=nextLegal(i,size[0],choices,k);
@@ -171,7 +172,7 @@ void clearFace(U p){
 }
 void collectTrick(U winner){
  U c=played[winner];
- table(99,"");show();
+ table(99);show();
  heldCard=c;foldFace(c,16,0);foldFace(c,9,6);
  set_sprite_data(12,6,stackFrames);
  set_sprite_data(70,24,stackFrames+96);
@@ -233,39 +234,39 @@ void deal(void){
  for(j=0;j<5;j++)h[p][j]=deck[j<2?2*i+j:8+3*i+j-2];
  sort(h[p],5);
  }
- size[0]=0;table(99,"");card(9,5,52);
+ size[0]=0;table(99);card(9,5,52);
  for(i=0;i<5;i++)fly(h[0][i],9,5,handX(5,i),HAND_Y);
  size[0]=5;revealUp();
  for(r=0;r<2;r++){
  for(i=0;i<4;i++){
  p=(dealer+i+1)&3;s=bid(p,r);
  if(s<4){maker=p;tr=s;break;}
- table(99,"");BOX();label(3,16,names[p],PAPER);label(10,16,"PASSES",PAPER);show();delayf(14+9*textRate);
+ table(99);BOX();label(3,16,names[p],PAPER);label(10,16,"PASSES",PAPER);show();delayf(14+9*textRate);
  }
  if(maker<4)break;
  secondBid=1;
  }
- if(maker==4){table(99,"");BOX();center(16,"ALL PASSED",PAPER);show();delayf(38+9*textRate);closeHand();return;}
+ if(maker==4){table(99);BOX();center(16,"ALL PASSED",PAPER);show();delayf(38+9*textRate);closeHand();return;}
  set_sprite_data(64,4,art+252u*16u+64u*tr);
- table(99,"");
+ table(99);
  if(!r)card(9,5,up);
  alone=out<4;
  show();eventBand(CALL_BAND,maker,tr);
  if(!r){
  if(!dealer){
  for(i=0;i<5&&orderOf(h[0][i])<orderOf(up);i++);
- table(99,"");slide(h[0],5,i,up,0,HAND_Y);
+ table(99);slide(h[0],5,i,up,0,HAND_Y);
  for(j=5;j>i;j--)h[0][j]=h[0][j-1];
  h[0][i]=up;
  }else{
  h[dealer][5]=up;
- table(99,"");
+ table(99);
  // Only the upcard is public. The dealer discards privately.
  fly(up,9,5,fx[dealer],fy[dealer]);
  }
  size[dealer]=6;
  i=pick(dealer,1);
- if(!dealer)table(99,"");
+ if(!dealer)table(99);
  removeCard(h[dealer],6,i);size[dealer]=5;
  if(!dealer)slide(h[0],5,i,HIDDEN_DISCARD,0,0);
  else sort(h[dealer],5);
@@ -275,7 +276,7 @@ void deal(void){
  lead=4;high=0;memset(played,99,4);
  for(j=0;j<(out<4?3:4);j++){
  i=pick(p,0);c=h[p][i];
- table(99,"");
+ table(99);
  if(p&1)prepareSide(px[p],c);
  if(p)fly(c,fx[p],fy[p],px[p],py[p]);
  removeCard(h[p],size[p],i);size[p]--;played[p]=c;
@@ -288,7 +289,7 @@ void deal(void){
  }
  i=maker&1;c=wins[i];if(c<3)i^=1;
  points=c<3?2:c<5?1:out<4?4:2;
- table(99,"");show();eventBand(HAND_BAND,i,points|(c<3?16:c==5?32:0));closeHand();
+ table(99);show();eventBand(HAND_BAND,i,points|(c<3?16:c==5?32:0));closeHand();
 }
 #include "matchup.h"
 void main(void){

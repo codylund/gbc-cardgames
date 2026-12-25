@@ -1,10 +1,10 @@
 """Build the versus screen from the same four portraits used for tricks."""
-def versus(encode):
+def versus(encode, duel=False):
     ids=[];inks=[]
     # Palette 5 is blue, 7 is red. Mirror the two fields of speed lines.
     for y in range(18):
         for x in range(20):
-            ids.append(248+((x+y)&7))
+            ids.append(248+(((x+y) if y<9 else -(x+y))&7))
             inks.append(13 if y<9 else 15|96)
     def put(x,y,t,p):
         ids[y*20+x]=t
@@ -37,6 +37,17 @@ def versus(encode):
         elif 2<=x<=6 or 13<=x<=17:
             for y in (8,9):
                 put(x,y,125 if x in (2,17) else 124,(5 if x<8 else 7)|(32 if x>8 else 0)|(64 if y==9 else 0))
+    if duel:
+        # A single portrait per side, framed by converging speed marks.
+        for side,team in enumerate((5,7)):
+            row=2+9*side
+            for y in range(3):
+                for x in range(6,14):put(x,row+y,32,team)
+                put(5,row+y,122,team)
+                put(14,row+y,122,team|96)
+            for i in range(12):
+                put(8+i%4,row+i//4,side*96+i,team)
+        return bytes(ids+inks)+b''.join(tiles)
     for row,team in [(2,5),(11,7)]:
         for y in range(4):
             for x in range(2,18):put(x,row+y,32,team)

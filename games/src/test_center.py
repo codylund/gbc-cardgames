@@ -82,7 +82,7 @@ def check_screen(n):
         raise AssertionError(f'Pegging row mismatch at {bounds}, see {out}')
 
 g.tick(340,False)
-press('a',190)
+press('a',300)
 press('a',405)
 g.hook_register(sym['pegging']//0x4000,sym['pegging'],low_cards,None)
 press('a',32)

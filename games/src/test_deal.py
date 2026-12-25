@@ -12,7 +12,7 @@ def verify_deal(folder):
  def step(k,n=16):g.button(k,4);g.tick(n,False)
  def line(y):return ''.join(chr(c) for c in m[0x9800+y*32:0x9814+y*32])
  g.tick(340,False)
- step('a',190)
+ step('a',300)
  assert 'deal' in line(16)
  save=io.BytesIO();g.save_state(save)
  for dealer in [0,1]:
@@ -23,8 +23,12 @@ def verify_deal(folder):
    landed=[False]*6; upper=0
    for frame in range(400):
     g.tick(1,True)
-    if 'DISCARD 2' in line(16):break
-    if get('map',149)!=138:continue
+    if 'DISCARD 2' in line(16):
+     # Both rails of the dialog must already be visible on its first frame.
+     for y in (15,17):
+      assert all(m[1,0x9800+32*y+x]==12 for x in range(1,19))
+     break
+    if get('map',149)!=14:continue
     if 16<m[0xfe00]<64:
      upper+=1
      for j in range(6):

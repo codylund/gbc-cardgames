@@ -100,12 +100,9 @@ void choose(void){
  discardView(focus?9:sel,9);BOX();
  center(16,num==2?"CONFIRM":"DISCARD 2",PAPER);
  if(focus)cursor(5,16);
- // Commit the change from DISCARD to CONFIRM in one vertical blank.
- if(old[326]!=map[326]){
- vsync();set_bkg_attributes(0,16,20,1,pal+320);set_bkg_tiles(0,16,20,1,map+320);
- memcpy(old+320,map+320,20);memcpy(attr+320,pal+320,20);
- }
- show();vsync();endFlight();
+ // Latch the entire dialog and the card positions together, including
+ // the first DISCARD prompt and the switch to CONFIRM.
+ prepareBoard();endFlight();vsync();commitBoard();
  k=key();
  if(focus){if(k&J_A)break;focus=0;continue;}
  if(num==2&&(k&J_DOWN)){focus=1;continue;}
@@ -264,7 +261,9 @@ void pegging(void){
 }
 // Keep returned cards visible as a stack until the next scene.
 void landBacks(U count,U x,U y){
- backs(count,8,8);faceDown(x,y,BACK_INK);show();vsync();releaseCards();delayf(4);
+ backs(count,8,8);
+ if(y==7)card(x,y,52);else faceDown(x,y,BACK_INK);
+ show();vsync();releaseCards();delayf(4);
 }
 void clearDeal(void){
  U i,k=0;
@@ -297,6 +296,7 @@ void deal(void){
  clearDeal();
  if(!done())countDeal();
 }
+#include "matchup.h"
 void main(void){
  U a,b,k;
  init();
@@ -316,6 +316,7 @@ void main(void){
  }
  if(k&J_B)continue;
  }
+ matchup();
  do{
  shuffle(52);a=deck[5];b=deck[17];dealer=rank(b)<rank(a);
  interior(4);scoreBadge(0);scoreBadge(1);hide_sprite(CHIP);hide_sprite(SHADOW);

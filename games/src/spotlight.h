@@ -36,6 +36,9 @@ void combinations(U *a){
  if(!matchCount)addMatch(0,0);
 }
 const palette_color_t stageColors[]={D,RGB(5,8,12),RGB(12,16,18),RGB(1,2,6)};
+// The table and spotlight never coexist. Reuse the 0xc800–0xd2ff
+// work area while the full-screen action stripes cover each change.
+__at(0xc800) U focusArt[2674];
 void beamLevel(U level){
  const palette_color_t *r=beamRamp+12u*level;
  vsync();set_bkg_palette(2,2,r);set_bkg_palette(5,1,r+8);
@@ -80,9 +83,10 @@ void portrait(U p,U slot,U x){
  }
 }
 void stageFrame(U p,U box){
+ U i;
  blankStage();
  portrait(p,0,72);
- if(box)label(9,4,"CRIB",8);
+ if(box)for(i=0;i<10;i++)put(8+i%5,3+i/5,22+i,0);
  show();
 }
 void twinkle(U t){
@@ -241,6 +245,7 @@ const palette_color_t nextInk[]={D,W,RGB(30,9,10),RGB(14,3,7)};
 void countDeal(void){
  U p,*a,v,box,previous=0;
  cover(0,dealer^1);
+ gb_decompress(packedFocus,focusArt);
  set_bkg_palette(0,1,lettering);blankStage();
  set_bkg_tiles(20,0,1,18,map);set_bkg_attributes(20,0,1,18,pal);
  SCX_REG=4;
@@ -276,6 +281,7 @@ void countDeal(void){
  }
  // Hide the stage before replacing the tiles it uses.
  blankStage();SCX_REG=0;
+ gb_decompress(feltData,felt);
 
  set_bkg_palette(1,1,goldInk);set_bkg_palette(2,2,colors+8);set_bkg_palette(5,1,colors+20);
  set_bkg_data(144,99,art+144u*16u);set_bkg_data(70,22,art+70u*16u);

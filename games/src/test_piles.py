@@ -50,6 +50,9 @@ for a,b in itertools.combinations(range(6),2):
   g.tick(1,False)
   if m[0xfe02]==94 and m[0xfe00]:
    frames.append(tuple(m[0xfe21+24*j] for j in range(len(shifted))))
+  # Inspect the settled discard before the peg cursor highlights a card.
+  if frames and read('cribDown')==[1] and not m[0xfe00]:break
+ else:raise AssertionError(('discard never landed',a,b))
  expected=[tuple(40+16*i+(t if i<a else -t) for i in shifted) for t in range(17)]
  assert all(f in frames for f in expected),(a,b,frames)
  assert frames==sorted(frames,key=expected.index)

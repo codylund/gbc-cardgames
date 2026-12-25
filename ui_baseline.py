@@ -220,6 +220,18 @@ def check_hand(g, mask, selected):
         g.cards.check(frame, x*8, 96, hand[i], state, f"hand-{i}")
 
 
+def check_dealer_prompt(g):
+    # A 64px dialog centered on the felt, with one tile clear above the hand.
+    frame = g.gb.screen.image.convert("RGB")
+    assert g.read("size") == 6 and "DISCARD" not in g.row(16)
+    for row, tile in [(9, 14), (10, 22)]:
+        assert list(map(ord, g.row(row)[6:14])) == list(range(tile, tile+8))
+    assert all(frame.getpixel((x, 80)) == NAVY for x in (48, 50, 109, 111))
+    assert all(frame.getpixel((x, 75)) == (248, 240, 208) for x in range(52, 108))
+    assert frame.crop((48, 88, 112, 96)).getcolors() == [(512, (16, 96, 96))]
+    return frame.crop((48, 72, 112, 88)).tobytes()
+
+
 def check_discard(g, label, selected):
     frame = g.frames[label]
     # A 20px deck is centered between the rails at y=32 and y=112.
@@ -349,7 +361,7 @@ def euchre(g, start):
     assert headline(g) == "KRIS ORDERS UP SOLO" and g.read("out") == 0
     g.snap("partner-solo")
     g.step()
-    assert "DISCARD" in g.row()
+    check_dealer_prompt(g)
     g.step("a", "banner")
     assert g.read("size") == 5 and "WINS TRICK" in headline(g)
     g.snap("sitting-out")
@@ -364,9 +376,15 @@ def euchre(g, start):
     g.tick(64)
     assert g.read("size") == 5 and g.read("ribbonX") == 7
     g.step()
-    assert g.read("size") == 6 and "DISCARD" in g.row()
+    prompt = check_dealer_prompt(g)
     g.snap("dealer-pickup")
     check_hand(g, 63, 0)
+    g.step("right")
+    check_hand(g, 63, 1)
+    assert check_dealer_prompt(g) == prompt
+    g.step("left")
+    check_hand(g, 63, 0)
+    assert check_dealer_prompt(g) == prompt
     g.step()
     assert g.read("choices") == 3 and g.read("size") == 5
     check_hand(g, 3, 0)

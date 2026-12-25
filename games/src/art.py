@@ -252,8 +252,19 @@ for i,ch in enumerate('CRIB'):
   for x,v in enumerate(row):
    if v:badge[y+7][x+6+7*i]=0
 cribTiles[22:32]=list(tiles(badge))
-# Both ROMs share the initial 144 tiles in the generated header.
-t[14:32]=cribTiles[14:32]
+# Euchre uses the same free slots for a compact on-table dialog.
+# Felt outside the clipped corners, navy keylines and ivory paper.
+prompt=grid(64,16)
+for y in range(16):
+ for x in range(64):
+  dx,dy=min(x,63-x),min(y,15-y)
+  if dx+dy<3:continue
+  prompt[y][x]=3 if min(dx,dy) in (0,2) or dx+dy in (3,6) else 2
+for i,ch in enumerate('DISCARD'):
+ for y,row in enumerate(glyph(ch)):
+  for x,v in enumerate(row):
+   if v:prompt[y+4][x+5+8*i]=1
+t[14:30]=list(tiles(prompt))
 # Keep one fixed-size slot for either deck's compressed counting art.
 # The classic cartridge is built by swapping assets in the linked ROM.
 import os, subprocess, tempfile
@@ -285,7 +296,9 @@ if '--classic' in sys.argv:
  sys.exit(0)
 def tile_text(items):
  return ',\n'.join(','.join(map(str,r)) for r in items)
-open('art.h','w').write('const unsigned char art[]={\n'+tile_text(t[:144])+',\n#ifdef EU\n'+tile_text(t[144:])+'\n#else\n'+tile_text(cribTiles[144:])+'\n#endif\n};\n')
+def atlas(items):
+ return 'const unsigned char art[]={\n'+tile_text(items)+'\n};\n'
+open('art.h','w').write('#ifdef EU\n'+atlas(t)+'#else\n'+atlas(cribTiles)+'#endif\n')
 
 # Frame, lettering and pointer on the second tile bank.
 raw=open('window.1bpp','rb').read()

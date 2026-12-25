@@ -123,7 +123,7 @@ for tx,ch,word,width in [(2,'A','PLAY',48),(9,'B','SETTINGS',72)]:
 t[188:196]=controls[:8]
 t+=controls[8:36]
 # Align the labels with the centers of their button icons.
-for i,ch in enumerate('PLAYHEIKCSOBNGR'):
+for i,ch in enumerate('BACKGIN'):
  a=grid(8,16)
  a[4:12]=glyph(ch)
  t[2*i:2*i+2]=list(tiles(a))
@@ -238,8 +238,37 @@ def peg_edges():
  return out+[list(tiles(edge))[2],blank[1],blank[3]]
 cribTiles=t[:144]+peg_edges()+t[164:252]
 assert len(cribTiles)==252
+# After the BACK and AGAIN keycaps, slots 14..31 are free for Cribbage.
+# Center the face on y=72, with its one-pixel shadow just below it.
+cribTiles[14:22]=list(tiles(grid(16,6)+card('B')+grid(16,2)))
+# Five tiles offset by the scoring scroll (4px) center the gold badge.
+badge=grid(40,16)
+for y in range(5,16):
+ inset=max(0,8-y,y-12)
+ for x in range(2+inset,38-inset):
+  badge[y][x]=1 if y==5 else 3
+for i,ch in enumerate('CRIB'):
+ for y,row in enumerate(glyph(ch)):
+  for x,v in enumerate(row):
+   if v:badge[y+7][x+6+7*i]=0
+cribTiles[22:32]=list(tiles(badge))
+# Both ROMs share the initial 144 tiles in the generated header.
+t[14:32]=cribTiles[14:32]
+# Keep one fixed-size slot for either deck's compressed counting art.
+# The classic cartridge is built by swapping assets in the linked ROM.
+import os, subprocess, tempfile
+from pathlib import Path
+def pack(raw):
+ with tempfile.TemporaryDirectory() as directory:
+  source=Path(directory)/'tiles'; dest=Path(directory)/'packed'
+  source.write_bytes(bytes(raw))
+  subprocess.run([os.getenv('GBDK','/opt/gbdk')+'/bin/gbcompress',source,dest],check=True,capture_output=True)
+  return dest.read_bytes()
+assert len(focusData)<=0xb00
+packedFocus=pack(focusData)
+assert len(packedFocus)<=1440
+packedFocus=packedFocus.ljust(1440,b'\0')
 if '--classic' in sys.argv:
- from pathlib import Path
  import re
  for game in ['Euchre','Cribbage']:
   b=bytearray(Path('../'+game+'.gbc').read_bytes())
@@ -248,8 +277,8 @@ if '--classic' in sys.argv:
   assert b[offset:offset+128]==data[:128]
   b[offset:offset+len(data)]=data
   if game=='Cribbage':
-   foff=int(re.search(r'([0-9A-F]{8})  _focusArt ',Path('../'+game+'.map').read_text())[1],16)
-   b[foff:foff+len(focusData)]=bytes(focusData)
+   foff=int(re.search(r'([0-9A-F]{8})  _packedFo ',Path('../'+game+'.map').read_text())[1],16)
+   b[foff:foff+len(packedFocus)]=packedFocus
   b[334:336]=((sum(b[:334])+sum(b[336:]))%65536).to_bytes(2,'big')
   Path('../../classic').mkdir(exist_ok=True)
   Path('../../classic/'+game+'.gbc').write_bytes(b)
@@ -288,22 +317,16 @@ for offset,word,width in [(19,'PASS',24),(22,'ORDER UP',48),(28,'SOLO',24)]:
 win[58]=[v for x in [0,0,24,24,0,24,24,0] for v in (x,255-x)]
 # The Cribbage window only needs two ink colors. Expand it in VRAM.
 # Pack the dialogue tiles for the Euchre boot buffer.
-import os,subprocess,tempfile
-from pathlib import Path
-with tempfile.TemporaryDirectory() as d:
- rawFile=Path(d)/'font';packed=Path(d)/'packed'
- rawFile.write_bytes(bytes(v for tile in win for v in tile))
- subprocess.run([os.getenv('GBDK','/opt/gbdk')+'/bin/gbcompress',rawFile,packed],capture_output=True,check=True)
- packedFont=packed.read_bytes()
+packedFont=pack(v for tile in win for v in tile)
 with open('art.h','a') as output:
  output.write('#ifdef EU\nconst unsigned char windowArt[]={'+','.join(str(v) for v in packedFont)+'};\n')
  rows=[tile[::2] for tile in win]
  rows[8]=[126,231,219,219,195,219,219,126]
  rows[9]=[126,199,219,199,219,219,199,126]
- output.write('#else\nconst unsigned char windowArt[]={'+','.join(str(v) for row in rows for v in row)+'};\n#endif\n')
+ output.write('#else\nconst unsigned char windowArt[]={'+','.join(map(str,pack(v for row in rows for v in row)))+'};\n#endif\n')
 
 
-open('art.h','a').write('#ifndef EU\nconst unsigned char focusArt[]={'+','.join(map(str,focusData))+'};\n#endif\n')
+open('art.h','a').write('#ifndef EU\nconst unsigned char packedFocus[]={'+','.join(map(str,packedFocus))+'};\n#endif\n')
 
 # Ease the card faces, gold halo and spotlight together. The first step
 # exactly matches the unlit cards, so switching combinations is invisible.

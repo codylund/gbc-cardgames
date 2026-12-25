@@ -199,6 +199,8 @@ void positionFlight(U sx,U sy,U dx,U dy,U t){
  // Keep the short play above the hand from overshooting its landing.
  if(sy!=3 && dy!=3 && !(sy==HAND_Y && dy==8))y-=(sx==3||sx==15)?lift[t]/3:lift[t];
 #else
+ // The deck starts six pixels into row seven.
+ if(sy==7)y+=(6u*(128-ease[t])+64)/128;
  y-=sy==1?lift[t]/3:lift[t];
 #endif
  moveFace(x,y);
@@ -281,7 +283,10 @@ void fly(U c,U sx,U sy,U dx,U dy){
 // One narrow back per scanline lets even an eight-card count fly together.
 U bx[8],by[8],tx[8],ty[8];
 void route(U i,U x,U y,U dx,U dy){
- bx[i]=12+x*8;by[i]=20+y*8;tx[i]=dx;ty[i]=dy;
+ bx[i]=12+x*8;by[i]=20+y*8;tx[i]=dx;ty[i]=20+8*dy;
+#ifndef EU
+ if(dy==7)ty[i]+=4; // Center the 16px collection back on the same deck.
+#endif
  i*=2;
  set_sprite_tile(i,94);set_sprite_tile(i+1,95);
  set_sprite_prop(i,BACK_INK);set_sprite_prop(i+1,BACK_INK);
@@ -296,7 +301,7 @@ void backs(U count,U middle,U end){
  f=t?ease[t-1]:0;
  for(i=0;i<count;i++){
  x=bx[i]+((int)(12+8*tx[i]-bx[i])*f)/128;
- y=by[i]+((int)(20+8*ty[i]-by[i])*f)/128;
+ y=by[i]+((int)(ty[i]-by[i])*f)/128;
  move_sprite(2*i,x,y);move_sprite(2*i+1,x,y+8);
  }
 #ifndef EU
@@ -354,8 +359,9 @@ void init(void){
  gb_decompress(windowArt,(U*)panels);set_bkg_data(0,128,(U*)panels);
  gb_decompress(euBootData,euBoot);gb_decompress(euTrimData,euTrim);
 #else
+ gb_decompress(windowArt,boot);
+ set_1bpp_colors(1,2);set_bkg_1bpp_data(0,128,boot);
  gb_decompress(feltData,felt);gb_decompress(bootData,boot);
- set_1bpp_colors(1,2);set_bkg_1bpp_data(0,128,windowArt);
 #endif
  set_bkg_data(128,ROOM_TILES,roomTiles);set_bkg_data((U)(128u+ROOM_TILES),EDGE_TILES,edgeArt);VBK_REG=0;
  // Signed background tiles 96..127 live above the sprite range. Mirror
@@ -367,12 +373,7 @@ void init(void){
  set_sprite_data(36,4,players);
  LCDC_REG|=LCDCF_WIN9C00;WY_REG=0;
  VBK_REG=1;set_bkg_data(231,13,slashTiles);
- memset((void*)0x9c00,0x8f,32*18);VBK_REG=0;
- for(U i=0;i<18;i++){
- U*row=(U*)(0x9c00u+32u*i);
- row[0]=231;
- for(U x=1;x<20;x++)row[x]=232+(x+i)%12;
- }
+ VBK_REG=0;
  memcpy(speedLines,slashTiles+16,192);
  memcpy(speedLines+192,speedLines,192);
  add_VBL(scrollLines);
@@ -397,8 +398,8 @@ void keycap(U x,U y,U b,const char*text){
  for(i=0;i<4;i++)put(x+i%2,y+i/2,197+b*4+i,4);
  x+=3;
  while(*text){
- for(i=0;"PLAYHEIKCSOBNGR"[i]!=*text && i<15;i++);
- if(i<15){put(x,y,i*2,0);put(x,y+1,i*2+1,0);}
+ for(i=0;i<7 && "BACKGIN"[i]!=*text;i++);
+ if(i<7){put(x,y,i*2,0);put(x,y+1,i*2+1,0);}
  x++;text++;
  }
 }
@@ -502,10 +503,8 @@ U title(const char*s){
  for(i=0;i<27;i++)put(9+i%9,15+i/9,i<18?215+i:225+i,i%9<2?6:4);
  do{k=key();}while(!(k&(J_A|J_B|J_START)));
  score[0]=score[1]=0;dealer=rnd(2);menuRow=0;
- gatherFan(5,9,9,*s=='E'?9:7);
-#ifdef EU
+ gatherFan(5,9,9,9);
  if(!(k&J_B)){inRoom=0;return k;}
-#endif
  // Reset the title palettes even when skipping settings.
  clear();return k;
 }

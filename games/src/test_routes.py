@@ -13,7 +13,7 @@ record='record' in sys.argv
 f=open('/tmp/'+name+'Routes.raw','wb') if record else None
 def row(y):return ''.join(map(chr,m[0x9800+32*y:0x9814+32*y]))
 def hit(n,x,y):
- return all(m[0xfe02+8*i]==94 and m[0xfe01+8*i]==12+x*8 and m[0xfe00+8*i]==20+y*8 for i in range(n))
+ return all(m[0xfe02+8*i]==94 and m[0xfe01+8*i]==12+x*8 and m[0xfe00+8*i]==20+y*8+4*(crib and y==7) for i in range(n))
 seen=set()
 g.tick(340,False)
 focus=False
@@ -26,13 +26,13 @@ for t in range(2300):
  if t%45==32 and focus and 'DISCARD 2' in row(16) and not m[0xfe00]:g.button('a',4)
  g.tick(1,record)
  if f:f.write(g.screen.image.tobytes('raw','RGBA'))
- if hit(5,9,7 if crib else 9):seen.add('title fan')
+ if hit(5,9,9):seen.add('title fan')
  if crib:
   if hit(2,9,7) and 'crib' not in seen:seen.add('opening cut')
   if hit(4,3,4):seen.add('crib')
   if hit(4,11,1):seen.add('north hand')
   if hit(4,9,7):seen.add('collection')
-  if m[0xff43]==4:break
+  if m[0xff43]==4 and not m[0xff40]&8:break
  else:
   if 'title fan' not in seen:continue
   if m[sym['secondBi']] and 'call' not in seen:

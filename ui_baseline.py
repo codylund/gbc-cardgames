@@ -222,6 +222,8 @@ def check_hand(g, mask, selected):
 
 def check_discard(g, label, selected):
     frame = g.frames[label]
+    # A 20px deck is centered between the rails at y=32 and y=112.
+    g.cards.check(frame, 72, 62, 52, "normal", f"{label}-deck")
     for i, card in enumerate(g.values("h", 6)):
         x = 32 + 16*i
         y = 96 - 8*g.read("raised", i)
@@ -271,14 +273,18 @@ def check_badges(frame, trump=None, *, seats_visible=False):
     assert pixels(8, 107, 7, 7) & {white, scarlet} == {white if trump < 2 else scarlet}
 
 
-def euchre(g, start):
-    # Deal 28 lets every CPU pass both rounds, so we can replay each bidding path.
-    g.dealer, g.seeds = 0, [28]
+def opening(g):
     g.press("a")
     g.until(lambda: g.mem[0xff4a] == 0 and g.mem[0xff40] & 32 and
             not g.mem[0xff40] & 8 and g.mem[0xff4b] == 7, "team introduction")
     g.gb.tick(15, True)
     g.snap("matchup")
+
+
+def euchre(g, start):
+    # Deal 28 lets every CPU pass both rounds, so we can replay each bidding path.
+    g.dealer, g.seeds = 0, [28]
+    opening(g)
     g.until(lambda: "ETHAN" in g.row() and "PASSES" in g.row(), "pass dialog")
     g.gb.tick(3, True)
     g.snap("pass")
@@ -399,10 +405,23 @@ def euchre(g, start):
     replay(g)
 
 
+def check_crib_badge(g, visible):
+    # The review header scrolls by four pixels. Check the actual gold rim.
+    pixels = g.gb.screen.image.load()
+    gold = [(x, y) for y in range(28, 40) for x in range(160)
+            if pixels[x, y][:3] == (248, 192, 64)]
+    if visible:
+        assert gold and min(x for x, y in gold) == 62 and max(x for x, y in gold) == 97
+        assert g.row(4)[8:13] == "".join(map(chr, range(27, 32)))
+    else:
+        assert not gold
+
+
 def cribbage(g, start):
     # Repeat a tie, then let the CPU deal. The second seed also fixes the starter.
     g.seeds = [4, 1, 2, 2]
-    g.step("a", "dialog")
+    opening(g)
+    g.wait("dialog")
     assert "Tie! Cut again." in g.row()
     g.snap("low-cut-tie")
     g.step("a", "dialog")
@@ -455,7 +474,7 @@ def cribbage(g, start):
         for index, label in enumerate(labels):
             g.step("a" if not index else "right", "light")
             assert label in g.row(14) and g.read("showPage") == page
-            assert ("CRIB" in g.row(4)) == (page == 2)
+            check_crib_badge(g, page == 2)
             assert g.row().index(chr(91)) == (20 - len(labels)) // 2 + index
             if not index or index + 1 == len(labels):
                 g.snap(f"count-{page}-{index}")
@@ -464,6 +483,7 @@ def cribbage(g, start):
         g.wait("key")
         assert "New score" in g.row(14) and int(g.row(14)[14:17]) == score
         assert int(g.row(12)[14:17]) == total
+        check_crib_badge(g, page == 2)
         g.snap(f"summary-{page}")
     scores = g.values("score", 2)
     g.step("left", "light")

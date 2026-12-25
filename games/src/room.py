@@ -277,8 +277,8 @@ assert len(movingEdges)==256
 eu=''.join(branch(True))+array('results',bytes(8)+movingEdges+bytes(24)+Path('results.2bpp').read_bytes()[288:])
 from matchup import versus
 eu+=array('intro',versus(encode))
-crib=''.join(branch(False))
-for name,base,limit,names in [('euTrim',0xc800,0xd400,'borders edgeArt'),('euIntro',0xc800,0xd400,'intro'),('euGame',0xd500,0xde00,'roomMap stackFrames results'),('euBoot',0xd400,0xde00,'roomTiles plaques players badges'),('felt',0xc800,0xd300,'roomMap edgeIds edgeArt borders'),('boot',0xd500,0xdd00,'roomTiles plaques slashTiles players')]:
+crib=''.join(branch(False))+array('intro',versus(encode,duel=True)+b''.join(band[2:]))
+for name,base,limit,names in [('euTrim',0xc800,0xd400,'borders edgeArt'),('euIntro',0xc800,0xd400,'intro'),('euGame',0xd500,0xde00,'roomMap stackFrames results'),('euBoot',0xd400,0xde00,'roomTiles plaques players badges'),('crIntro',0xd500,0xda00,'intro'),('felt',0xc800,0xd300,'roomMap edgeIds edgeArt borders'),('boot',0xd500,0xdd00,'roomTiles plaques slashTiles players')]:
  source=eu if name.startswith('eu') else crib
  data=b''
  for k in names.split():

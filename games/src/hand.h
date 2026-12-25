@@ -22,7 +22,12 @@ void drawCard(U x,U y,U c,U ink){
 #define SIDE_TILE(x) ((x)==5?240:248)
 #endif
 void card(U x,U y,U c){
-#ifdef EU
+#ifndef EU
+ if(y==7 && c==52){
+ U i;for(i=0;i<8;i++)put(x+i%2,y+i/2,14+i,BACK_INK);
+ return;
+ }
+#else
  if(y==7&&(x==5||x==13)){
  U i;
  for(i=0;i<8;i++)put(x+i%2,y+i/2,SIDE_TILE(x)+i,cp(c));

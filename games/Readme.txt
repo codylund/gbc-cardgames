@@ -54,12 +54,15 @@ Makers earn 1 for three or four tricks, 2 for five, or 4 for five
 alone. Defenders earn 2 if the makers take fewer than three.
 
 CRIBBAGE
+The opening matchup shows you in blue and your opponent in red.
+It advances automatically to the cut.
 Sort by suit or rank and choose standard or fast card animation.
 Low cut deals first. Aces are low. Each player receives six cards,
 one at a time, starting with the nondealer. Discard two to the crib.
 Use Left and Right to move. A raises or lowers the selected card.
 With two raised, A confirms. B returns to editing and Down focuses
 Confirm again. Neither card leaves your hand until you confirm.
+The gold CRIB badge appears during the crib count and its summary.
 The crib stays face down on the left until counted. The game cuts
 automatically after discards. A starter jack gives the dealer 2.
 

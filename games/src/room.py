@@ -85,47 +85,7 @@ players=bytearray(Path('seats.2bpp').read_bytes())
 out+='#ifdef EU\n'+array('players',players)+'#else\n'+array('players',players[256:])+'#endif\n'
 f=Path('frames.bin').read_bytes()
 out+='#ifdef EU\n'+array('borders',bytes(z for x in f for z in (x,255-x)))+'#else\n'+array('borders',f)+'#endif\n'
-# Composite only the exterior of each border over its exact room tile.
-def framed(room,style,left,top,atlas):
- width=(20-2*left)*8
- mask=[[0]*width for _ in range(24)]
- for j in range(3):
-  for i in range(width//8):
-   a=i==0;b=i==width//8-1
-   k=(0 if a else 2 if b else 1) if j==0 else (4 if a else 5 if b else 1) if j==2 else 3 if a or b else None
-   if k is None:continue
-   for y in range(8):
-    for x in range(8):
-     if f[style*48+k*8+y]&(128>>x):mask[j*8+y][i*8+x]=3
- todo=[(x,y) for x in range(width) for y in (0,23)]+[(x,y) for y in range(24) for x in (0,width-1)]
- while todo:
-  x,y=todo.pop()
-  if 0<=x<width and 0<=y<24 and mask[y][x]==0:
-   mask[y][x]=-1
-   todo.extend(((x-1,y),(x+1,y),(x,y+1),(x,y-1)))
- assert mask[12][70]==0
- ids=[]
- for j in range(3):
-  for i in range(width//8):
-   if j not in (0,2) and i not in (0,width//8-1):continue
-   pos=(top-1+j)*20+left+i
-   bg=decode(tiles[room[pos]-128])
-   vals=[[mask[8*j+y][8*i+x] for x in range(8)] for y in range(8)]
-   t=encode([[c if c>=0 else bg[y][x] for x,c in enumerate(row)] for y,row in enumerate(vals)])
-   if t not in atlas:atlas.append(t)
-   ids.append(128+(crSize if room is cr else len(tiles))+atlas.index(t))
- return bytes(ids)
-def frames(room):
- allframes=[];ids=b''
- for style in range(8):
-  atlas=[]
-  ids+=framed(room,style,1,15,atlas)
-  allframes.append(b''.join(atlas))
- size=max(map(len,allframes))
- print('frame tiles',size//16)
- assert size//16+len(tiles)<=128
- return '#define EDGE_TILES '+str(size//16)+'\n'+array('edgeIds',ids)+array('edgeArt',b''.join(a.ljust(size,b'\0') for a in allframes))
-out+='#ifdef EU\n'+frames(eu)+'#else\n'+frames(cr)+'#endif\n'
+out+='#define EDGE_TILES 0\n'
 # 15x13 transparent trick counters on a 16x16 hardware sprite grid.
 digits=[
  [14,17,17,17,17,17,14],[4,12,4,4,4,4,31],[14,17,1,2,4,8,31],
@@ -206,7 +166,7 @@ def scoreTiles(room,people):
   art.append(encode(bottom))
  # Keep VRAM clear of the ribbon at 246 and counting stripes at 231.
  euGame=len(people)==4
- edgeCount=int(out.split("#define EDGE_TILES ")[1 if euGame else 2].split()[0])
+ edgeCount=int(out.split("#define EDGE_TILES ")[1].split()[0])
  assert 128+(len(tiles) if euGame else crSize)+len(art)+edgeCount<=(246 if euGame else 231)
  return '#define SCORE_TILES '+str(len(art))+'\n'+array('plaques',b''.join(art))
 out+='#ifdef EU\n'+scoreTiles(eu,[0,1,2,3])+'#else\n'+scoreTiles(cr,[0,4])+'#endif\n'
@@ -278,7 +238,7 @@ eu=''.join(branch(True))+array('results',bytes(8)+movingEdges+bytes(24)+Path('re
 from matchup import versus
 eu+=array('intro',versus(encode))
 crib=''.join(branch(False))+array('intro',versus(encode,duel=True)+b''.join(band[2:]))
-for name,base,limit,names in [('euTrim',0xc800,0xd400,'borders edgeArt'),('euIntro',0xc800,0xd400,'intro'),('euGame',0xd500,0xde00,'roomMap stackFrames results'),('euBoot',0xd400,0xde00,'roomTiles plaques players badges'),('crIntro',0xd500,0xda00,'intro'),('felt',0xc800,0xd300,'roomMap edgeIds edgeArt borders'),('boot',0xd500,0xdd00,'roomTiles plaques slashTiles players')]:
+for name,base,limit,names in [('euTrim',0xc800,0xd400,'borders'),('euIntro',0xc800,0xd400,'intro'),('euGame',0xd500,0xde00,'roomMap stackFrames results'),('euBoot',0xd400,0xde00,'roomTiles plaques players badges'),('crIntro',0xd500,0xda00,'intro'),('felt',0xc800,0xd300,'roomMap borders'),('boot',0xd500,0xdd00,'roomTiles plaques slashTiles players')]:
  source=eu if name.startswith('eu') else crib
  data=b''
  for k in names.split():

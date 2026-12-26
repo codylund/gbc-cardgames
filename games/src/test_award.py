@@ -6,7 +6,7 @@ sym={n:int(a,16) for a,n in re.findall(r'([0-9A-F]{8})  _(\w+)',Path('Euchre.map
 g=PyBoy('Euchre.gbc',window='null',sound_emulated=False)
 g.set_emulation_speed(0);m=g.memory
 g.tick(340,False)
-for t in range(3000):
+for t in range(5100):
  if t%45==10:g.button('a',4)
  g.tick(1,False)
  if sum(m[sym['taken']:sym['taken']+4])==5:break

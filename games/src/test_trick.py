@@ -109,8 +109,8 @@ if 'solo' in sys.argv:
 g.tick(340,False);step('a',240)
 for i in range(15000):
  if not active:
-  if tested==0 and 'solo' in sys.argv and 22 in list(m[0x9a00:0x9a14]):
-   step('b',30)
+  if tested==0 and 'solo' in sys.argv and 228 in list(m[0x9a00:0x9a14]):
+   g.tick(8,False);g.button('a',310);g.tick(320,False)
   step('a')
   continue
  g.tick(1,True)
@@ -131,7 +131,7 @@ for i in range(15000):
   if held==20:g.button('b',4)
   if held==90:g.button('a',4)
  if counters()!=old:
-  assert held>=90,held
+  assert held>=180,held
   old[winner]+=1
   assert counters()==old and folds==1 and landed,(old,counters(),winner,folds,num,landed)
   assert exposed and covered and clean and origin and target,(exposed,covered,clean,origin,target)

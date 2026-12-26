@@ -7,11 +7,11 @@ ROM with no save RAM. Use emulator save states to pause a match.
 Press A or Start to play immediately. B opens Settings.
 Choose How to Play there for help. Up and Down move between
 rows. Up from the first row jumps to Start Game. Left and Right
-cycle values. Text Speed controls pass notices in Euchre and dialogue in Cribbage and Frame chooses one
-of eight window borders. Select Start Game and press
+cycle values. Text Speed controls how quickly the strip slides up.
+Frame chooses one of eight settings borders. Select Start Game and press
 A to begin. B returns to the title. Changes last until you reset the ROM.
-Press A during a message to
-reveal the full text, then A to dismiss it. Choose with the D-pad and
+Messages stay visible for at least three seconds and wait for A. An early
+tap counts once the message is fully visible. Choose with the D-pad and
 press A to confirm or advance. Gold marks the selected card. Sound
 volume follows the device. Each game is single-player against the CPU.
 
@@ -38,10 +38,11 @@ banner shows the winner and winning card. The hand result and the winning partne
 to continue.
 
 Each player gets five cards from a 24-card pack. A random player
-deals first. The player left of the dealer bids first. Use left or
-right to choose Pass, Order Up or Call, and Solo. A accepts the displayed choice.
-B requests a lone hand. A confirms and B cancels. In round two,
-choose a new trump suit before requesting a lone hand.
+deals first. The player left of the dealer bids first. Tap A to order up or call,
+or press B to pass unless the dealer is forced to call. Hold A for
+five seconds to go solo without a confirmation. Releasing earlier
+makes a regular bid. In round two, select a new suit with the D-pad
+and A. B returns from suit selection to bidding.
 
 Round one orders the face-up card into the dealer's hand. The dealer
 discards one privately. Round two excludes the turned-down suit.

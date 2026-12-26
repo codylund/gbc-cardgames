@@ -25,7 +25,7 @@ heads=[data[sym['teamHead']+i*192:sym['teamHead']+(i+1)*192] for i in range(4)]
 suits=[data[sym['art']+268*16+i*144:sym['art']+268*16+(i+1)*144] for i in range(4)]
 seen={12:set(),21:set(),24:set()}
 g.tick(340,False)
-for t in range(2550):
+for t in range(5500):
  if t%45==10:g.button('a',4)
  g.tick(1,False)
  if m[sym['ribbonX']]!=7 or m[0xff4b]!=7:continue

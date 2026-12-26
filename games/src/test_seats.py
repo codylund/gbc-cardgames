@@ -1,16 +1,15 @@
 """Run from games with 'python src/test_seats.py Euchre'."""
 import io
-exec(open('src/test_routes.py').read().split('for t in range(2300)')[0])
+exec(open('src/test_routes.py').read().split('for t in range(6500)')[0])
 state=io.BytesIO();g.save_state(state)
 def force(_):m[sym['dealer']]=d
 g.hook_register(1,sym['deal'],force,None)
 for d in range(4):
  state.seek(0);g.load_state(state)
  picked=landed=confirmed=False
- for t in range(3200):
+ for t in range(5000):
   if t%22==0:
-   if 22 in m[0x9a00:0x9a14] and m[0x9a02]==6:g.button('right',4)
-   else:g.button('a',4)
+   g.button("a",4)
   g.tick(1,False)
   if m[sym['maker']]>=4 or m[0xfe90]!=120 or m[0xfe92]!=64:continue
   assert m[sym['secondBi']]==0

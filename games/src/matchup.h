@@ -86,14 +86,7 @@ void matchup(void){
 #ifdef EU
  WY_REG=32;
 #else
- // Restore the priority window used between scoring pages.
- for(i=0;i<18;i++){
- intro[i*20]=231;
- for(j=1;j<20;j++)intro[i*20+j]=232+(i+j)%12;
- }
- set_win_tiles(0,0,20,18,intro);
- memset(intro,0x8f,360);
- VBK_REG=1;set_win_tiles(0,0,20,18,intro);VBK_REG=0;
+ WY_REG=0;
 #endif
  set_bkg_palette(1,1,goldInk);set_bkg_palette(5,1,colors+20);set_bkg_palette(7,1,colors+28);
  set_bkg_data(0,32,art);set_bkg_data(88,40,art+88u*16u);

@@ -90,7 +90,7 @@ void discardPair(void){
  show();vsync();releaseCards();
 }
 void choose(void){
- U i,k,sel=0,num=0,focus=0;
+ U i,k,sel=0,num=0,focus=0,first=1;
  startThinking();
  dealCards();
  // Fast dealing still provides 96 frames for the 60 evaluations.
@@ -99,12 +99,16 @@ void choose(void){
  crib[0]=crib[1]=99;
  memset(raised,0,6);
  for(;;){
- discardView(focus?9:sel,9);BOX();
- center(16,num==2?"CONFIRM":"DISCARD 2",PAPER);
- if(focus)cursor(5,16);
+ discardView(focus?9:sel,9);
+ if(first){prepareBoard();endFlight();vsync();commitBoard();}
+ actionStrip();
+ label(num==2?7:6,16,num==2?"CONFIRM":"DISCARD 2",6);
+ if(focus)put(6,16,220,6);
+ if(first){slideStrip(1);first=0;}
  // Latch the entire dialog and the card positions together, including
  // the first DISCARD prompt and the switch to CONFIRM.
  prepareBoard();endFlight();vsync();commitBoard();
+ set_win_tiles(5,1,11,1,map+325);
  k=key();
  if(focus){if(k&J_A)break;focus=0;continue;}
  if(num==2&&(k&J_DOWN)){focus=1;continue;}
@@ -119,7 +123,7 @@ void choose(void){
  for(i=6;i--; )if(raised[i]){
  picks[num]=i;crib[num++]=h[0][i];
  }
- discardPair();
+ react(0);dismissStrip();discardPair();
 }
 // Ten tile columns fit between the left margin and the total badge.
 // Each play beyond five covers half of the next two oldest cards.
@@ -227,9 +231,9 @@ void pegging(void){
  U p=dealer^1,i,c,v,slot,go=0,last=0,rest=8;
  used[0]=used[1]=piled[0]=piled[1]=n=total=0;
  while(rest&&!done()){
- i=pick(p);
+ i=pick(p);react(p);
  if(i==9){
- if(!go){playview(9);dialog(p?"CPU calls go!":"You call go!","");go=1;p^=1;continue;}
+ if(!go){playview(9);dialog(p?"CPU CALLS GO!":"YOU CALL GO!","");go=1;p^=1;continue;}
  score[last]++;collectCount();p=last^1;go=0;continue;
  }
  c=h[p][i];
@@ -254,10 +258,10 @@ void pegging(void){
  owner[n]=p;
  total+=val(c);stack[n++]=c;last=p;rest--;
  playview(9);show();
- if(v)award(p,v,total==31?"31!":total==15?(v==2?"Fifteen!":"15 combo"):n>1&&rank(stack[n-2])==rank(c)?(v==2?"Pair!":v==6?"Triplet":"Quads"):"Run!");else delayf(fastCards?8:15);
+ if(v)award(p,v,total==31?"31!":total==15?(v==2?"FIFTEEN!":"15 COMBO"):n>1&&rank(stack[n-2])==rank(c)?(v==2?"PAIR!":v==6?"TRIPLET":"QUADS"):"RUN!");else delayf(fastCards?8:15);
  if(done()){collectCount();return;}
  if(total==31){collectCount();go=0;p^=1;}
- else if(!rest){award(p,1,"Last");collectCount();}
+ else if(!rest){award(p,1,"LAST");collectCount();}
  else if(!go)p^=1;
  }
 
@@ -324,7 +328,7 @@ void main(void){
  shuffle(52);a=deck[5];b=deck[17];dealer=rank(b)<rank(a);
  interior(4);scoreBadge(0);scoreBadge(1);hide_sprite(CHIP);hide_sprite(SHADOW);
  card(9,7,52);fly(a,9,7,9,HAND_Y);fly(b,9,7,9,4);
- dialog(rank(a)==rank(b)?"Tie!":dealer?"CPU deals.":"You deal.",rank(a)==rank(b)?"Cut again.":"");
+ dialog(rank(a)==rank(b)?"TIE! CUT AGAIN.":dealer?"CPU DEALS.":"YOU DEAL.","");
  route(0,9,HAND_Y,9,7);route(1,9,4,9,7);
  interior(4);scoreBadge(0);scoreBadge(1);card(9,7,52);landBacks(2,9,7);
  }while(rank(a)==rank(b));

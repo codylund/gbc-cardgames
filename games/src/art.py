@@ -102,34 +102,48 @@ for ch in 'AB':
   for x,v in enumerate(row):
    if v:a[y+3][x+5]=1
  t+=list(tiles(a))
-# Title controls sit on the floor, centered below the rail.
-controls=[]
-for tx,ch,word,width in [(2,'A','PLAY',48),(9,'B','SETTINGS',72)]:
- a=grid(width,24)
+# The old title badge range now holds the shared strip and button caps.
+t += [next(tiles(grid(8,8))) for _ in range(28)]
+for i,ch in enumerate('AB'):
+ a=grid(16,24)
  for y in range(24):
-  j=14+y//8
-  for x in range(width):
-   u=tx*8+x
-   c=2 if y%8==0 else 0 if y%8==1 else 2 if (u+16*(j%2))%32==0 else 0 if (u+5*j)%23 in (0,1,2) and y%8==5 else 1
-   # Match the inset light rim on the score plaques.
-   if x<16 and c==2:c=3
-   dy=min(y-2,21-y)
-   inset=max(0,5-dy)
-   edge=min(x,width-1-x)-inset
-   if dy>=0 and edge>=0:
-    c=0 if dy>=1 and edge>=1 and (dy==1 or edge==1) else 3
-   if (x-9)**2+(y-11.5)**2<=34:c=2
-   a[y][x]=c
+  for x in range(16):
+   d=(x-7.5)**2+(y-11.5)**2
+   if d<36:a[y][x]=1 if d>=26 else 2+i
  for y,row in enumerate(glyph(ch)):
   for x,v in enumerate(row):
-   if v:a[y+8][x+6]=0
- for i,letter in enumerate(word):
-  for y,row in enumerate(glyph(letter)):
+   if v:a[y+8][x+4]=1
+ t[205+6*i:211+6*i]=list(tiles(a))
+# Darkened floor seams, edge glints, underline, message caret and reaction.
+for i,rows in enumerate(([255,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,255],
+ [0,255,0,0,0,0,0,0],[0,0,0,126,60,24,0,0])):
+ t[217+i]=[v for x in rows for v in (x,0)]
+t[221]=next(tiles([list(map(int,r)) for r in
+ ('00333300','03122130','03122130','03122130','03111130','03122130','00333300','00033000')]))
+micro=dict(H='55755',O='75557',L='44447',D='65556',A='25755',S='74717')
+for i,word in enumerate(('HOLD A','SOLO')):
+ a=grid(24,8)
+ for j,ch in enumerate(word):
+  for y,r in enumerate(micro.get(ch,'00000')):
+   for x in range(3):
+    if int(r)&(4>>x):a[y+(1 if i else 3)][4*j+x+4*i]=1
+ t[222+3*i:225+3*i]=list(tiles(a))
+# Darken the horizontal seams and staggered joints of the floor.
+for i in range(4):
+ a=grid(8,8,3)
+ for y in range(8):
+  for x in range(8):
+   if y in ((1,2) if i<2 else (5,)) or (i%2 and x==0):a[y][x]=2
+   if x in (3,4,5) and y==5 and i==1:a[y][x]=2
+ t[(217,231,218,232)[i]]=next(tiles(a))
+for i,word in enumerate(('PASS','ORDER UP')):
+ a=grid(6*len(word),8)
+ for j,ch in enumerate(word):
+  for y,row in enumerate(glyph(ch)):
    for x,v in enumerate(row):
-    if v:a[y+8][x+17+(7 if ch=='A' else 6)*i]=0
- controls+=list(tiles(a))
-t[188:196]=controls[:8]
-t+=controls[8:36]
+    if v:a[y][6*j+x]=1
+ if not i:t[228:231]=list(tiles(a))
+ else:t[188:194]=list(tiles(a))
 # Align the labels with the centers of their button icons.
 for i,ch in enumerate('BACKGIN'):
  a=grid(8,16)
@@ -155,8 +169,8 @@ t+=chip(['2111','1222','1222','2111'])
 t+=list(tiles([[3 if d<=x<8-d else 0 for x in range(8)] for d in (2,1,0,0,0,0,1,2)]))
 t+=list(tiles(grid(8,8)))
 assert len(t)==243
-# The extended settings badge shares scratch VRAM with gameplay.
-t+=controls[36:]
+# Reserve the flip and total-badge workspace.
+t+=t[32:41]
 assert len(t)==252
 # One four-tile trump sprite, using the exact trick-counter rim.
 for ch in '[]^_':
@@ -260,19 +274,8 @@ for i,ch in enumerate('CRIB'):
   for x,v in enumerate(row):
    if v:badge[y+7][x+6+7*i]=0
 cribTiles[22:32]=list(tiles(badge))
-# Euchre uses the same free slots for a compact on-table dialog.
-# Felt outside the clipped corners, navy keylines and ivory paper.
-prompt=grid(64,16)
-for y in range(16):
- for x in range(64):
-  dx,dy=min(x,63-x),min(y,15-y)
-  if dx+dy<3:continue
-  prompt[y][x]=3 if min(dx,dy) in (0,2) or dx+dy in (3,6) else 2
-for i,ch in enumerate('DISCARD'):
- for y,row in enumerate(glyph(ch)):
-  for x,v in enumerate(row):
-   if v:prompt[y+4][x+5+8*i]=1
-t[14:30]=list(tiles(prompt))
+# Keep bidding text away from the scratch tiles used by the flip.
+t[14:20]=t[188:194]
 # Keep one fixed-size slot for either deck's compressed counting art.
 # The classic cartridge is built by swapping assets in the linked ROM.
 import os, subprocess, tempfile
@@ -328,23 +331,13 @@ for i,ch in enumerate('10'):
   for x in range(8):
    if r&(128>>x):a[y][4+8*i+x]=1
 win[16:19]=list(tiles(a))
-for offset,word,width in [(19,'PASS',24),(22,'ORDER UP',48),(28,'SOLO',24)]:
- a=grid(width,8,2)
- for i,ch in enumerate(word):
-  for y,row in enumerate(glyph(ch)):
-   for x,v in enumerate(row):
-    if v:a[y][6*i+x]=1
- win[offset:offset+width//8]=list(tiles(a))
 win[58]=[v for x in [0,0,24,24,0,24,24,0] for v in (x,255-x)]
-# The Cribbage window only needs two ink colors. Expand it in VRAM.
-# Pack the dialogue tiles for the Euchre boot buffer.
-packedFont=pack(v for tile in win for v in tile)
+# Both settings screens use the same two-ink font.
 with open('art.h','a') as output:
- output.write('#ifdef EU\nconst unsigned char windowArt[]={'+','.join(str(v) for v in packedFont)+'};\n')
  rows=[tile[::2] for tile in win]
  rows[8]=[126,231,219,219,195,219,219,126]
  rows[9]=[126,199,219,199,219,219,199,126]
- output.write('#else\nconst unsigned char windowArt[]={'+','.join(map(str,pack(v for row in rows for v in row)))+'};\n#endif\n')
+ output.write('const unsigned char windowArt[]={'+','.join(map(str,pack(v for row in rows for v in row)))+'};\n')
 
 
 open('art.h','a').write('#ifndef EU\nconst unsigned char packedFocus[]={'+','.join(map(str,packedFocus))+'};\n#endif\n')

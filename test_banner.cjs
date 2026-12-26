@@ -11,7 +11,7 @@ async function verify(path){
  const recording=process.env.REPLAY ? fs.openSync(process.env.REPLAY,"w") : null
  let flashes=0,seatOverlap=0,plays=0
  let n=0,bands=0,bad=0,previous=false
- for(let i=0;i<4600;i++){
+ for(let i=0;i<8500;i++){
   if(i>=340&&i%51===0)m._set_joyp_A(e,1)
   if(i>=340&&i%51===5)m._set_joyp_A(e,0)
   const end=m._emulator_get_ticks_f64(e)+70224

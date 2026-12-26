@@ -214,12 +214,16 @@ void bankTrick(U winner);
 void trickCounts(void);
 // Require a fresh A press so playing the last card cannot skip the win.
 void confirmBand(void){
- U t=0;
+ U t=0,pressed=0;
  set_sprite_data(18,1,results+384u);
  set_sprite_tile(12,18);set_sprite_prop(12,7);
  while(joypad()&J_A)vsync();
  // OAM Y includes 16px. The four visible rows end at 82, just above the trim at 84.
- do{move_sprite(12,84,94+((t++>>4)&1));vsync();}while(!(joypad()&J_A));
+ do{
+ move_sprite(12,84,94+((sys_time>>4)&1));vsync();
+ if(joypad()&J_A)pressed=1;
+ if(t<180)t++;
+ }while(t<180||!pressed);
  trickCounts();
 }
 void resultBand(U team,U award){

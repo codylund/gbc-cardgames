@@ -65,6 +65,16 @@ void sweep(U enter,U stage){
  else WX_REG=7;
 }
 void cover(U stage,U color){
+ if(!stage){
+ U i,j;
+ for(i=0;i<18;i++){
+ intro[i*20]=231;
+ for(j=1;j<20;j++)intro[i*20+j]=232+(i+j)%12;
+ }
+ set_win_tiles(0,0,20,18,intro);
+ memset(intro,0x8f,360);
+ VBK_REG=1;set_win_tiles(0,0,20,18,intro);VBK_REG=0;
+ }
  set_bkg_palette(7,1,slashInk+4*color);
  sweep(0,stage);
 }

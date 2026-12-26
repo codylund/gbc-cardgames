@@ -252,7 +252,6 @@ close:
  beam(mask,0);if(!back)lightCards(0,0);
  return back;
 }
-const palette_color_t nextInk[]={D,W,RGB(30,9,10),RGB(14,3,7)};
 void countDeal(void){
  U p,*a,v,box,previous=0;
  cover(0,dealer^1);
@@ -260,13 +259,9 @@ void countDeal(void){
  set_bkg_palette(0,1,lettering);blankStage();
  set_bkg_tiles(20,0,1,18,map);set_bkg_attributes(20,0,1,18,pal);
  SCX_REG=4;
- // Align the 16px keycap with the center of the 8px navigation row.
- memset(sheets[0],0,96);
- for(v=0;v<4;v++){
- memcpy(sheets[0]+v*16+8,art+(197u+v)*16,8);
- memcpy(sheets[0]+v*16+32,art+(197u+v)*16+8,8);
- }
- set_bkg_data(90,2,dots);set_bkg_data(84,6,sheets[0]);set_bkg_palette(6,1,nextInk);
+ // Counting replaces the strip tiles. Keep the original A in the footer.
+ set_bkg_data(90,2,dots);set_bkg_data(84,6,art+BUTTON_TILE*16u);
+ set_bkg_palette(6,1,lightInk);
  set_bkg_data(144,112,focusArt);
  set_bkg_palette(1,1,stageColors);
  shownTotal=99;

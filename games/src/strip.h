@@ -8,8 +8,13 @@ void actionStrip(void){
  memset(pal+300,0,60);memset(pal+320,6,20);
  for(i=0;i<20;i+=4){map[300+i]=231;map[340+i]=232;}
 }
+#define BUTTON_TILE 205
 void cap(U x,U b){
- U i;for(i=0;i<6;i++)put(x+i%2,15+i/2,205+6*b+i,6);
+ U i;for(i=0;i<6;i++)put(x+i%2,15+i/2,BUTTON_TILE+6*b+i,6);
+}
+// Each key occupies two columns. Its inset supplies the label gap.
+void prompt(U x,U b,const char *text){
+ cap(x,b);label(x+2,16,text,6);
 }
 // The flight sprite is free once a play lands. Keep the reaction in
 // place until the same press that dismisses the player portrait.

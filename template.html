@@ -23,6 +23,8 @@ canvas{display:block;margin:auto;width:80cqw;height:auto;aspect-ratio:10/9;image
 .cross .on{color:white;background:#252439}.cross span{position:absolute;inset:39%;background:#25253b;border-radius:100%;z-index:1;box-shadow:inset 0 2px 3px #171628}
 .round{border-radius:50%;height:15cqw;width:15cqw;background:linear-gradient(140deg,#fc8099,#dc416e);color:#fff0f0;font:bold 6cqw system-ui;text-shadow:0 1px 1px #8f173a;box-shadow:inset 0 2px #ffb5bd,0 1.2cqw #993259,0 1.8cqw 1.4cqw #2c195699;border:1px solid #a1355d}
 .round.on,.pill.on{translate:0 3px;box-shadow:0 1px #552345}
+.round.b{background:linear-gradient(140deg,#73c8ff,#2978cc);border-color:#235d99;text-shadow:0 1px 1px #164478;box-shadow:inset 0 2px #c2e8ff,0 1.2cqw #244d88,0 1.8cqw 1.4cqw #2c195699}
+.round.b.on{box-shadow:0 1px #192e59}
 .a{right:6cqw;top:8cqw}.b{right:25cqw;top:16cqw}
 .pill{background:#423b70;color:white;border-radius:3cqw;bottom:6cqw;padding:1.4cqw 2.5cqw;box-shadow:0 .7cqw #29234d;font:bold 2.6cqw monospace;letter-spacing:.2cqw}
 .start{left:50.5cqw}.select{right:51.5cqw}
@@ -37,6 +39,7 @@ dialog{max-width:min(350px,90vw);background:#fffaf0;color:inherit;border:0;borde
 @media(max-width:520px){main,nav,footer{width:min(94vw,63svh)}body{gap:11px}}
 kbd{display:inline-block;padding:2px 6px;border:1px solid #aaa1cc;background:#ebe6ff;box-shadow:0 2px #8f81b2;border-radius:5px;line-height:1.2;font:700 13px system-ui}
 kbd.cap{padding:0;width:25px;line-height:23px;text-align:center;border-radius:50%;background:#d83d68;color:white;border-color:#ac264d;box-shadow:0 2px #872345}
+kbd.cap.back{background:#2978cc;border-color:#235d99;box-shadow:0 2px #244d88}
 dialog{max-height:90svh}
 </style>
 <nav aria-label="Game"><button aria-pressed=true>Euchre</button><button aria-pressed=false>Cribbage</button></nav>
@@ -48,7 +51,7 @@ dialog{max-height:90svh}
 </main>
 <footer><button id=suits>Type suits ⇄</button><button id=pause>Pause</button><button id=reset>Reset</button><button id=help>Help</button>
 <a id=rom download><svg aria-hidden="true" width="14" height="16" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v9m-4-4 4 4 4-4M2 12v4h12v-4"/></svg>ROM</a></footer>
-<dialog id=info><h2>Controls</h2><p><kbd class=cap>A</kbd> Play now<br><kbd class=cap>B</kbd> Settings and How to Play</p><p><kbd>↑</kbd> <kbd>↓</kbd> Choose a row<br><kbd>←</kbd> <kbd>→</kbd> Change a setting</p><p><kbd class=cap>A</kbd> Select or advance dialogue<br><kbd class=cap>B</kbd> Back</p><p>Euchre bidding<br><kbd class=cap>A</kbd> Order up or call<br><kbd class=cap>B</kbd> Pass when allowed<br>Hold <kbd class=cap>A</kbd> for 5 seconds to go solo. In round two, choose the suit with the arrows and press A.</p><p>Press <kbd class=cap>A</kbd> to dismiss each message immediately.</p><p>Cribbage discards<br><kbd class=cap>A</kbd> Raise or lower a card<br><kbd class=cap>A</kbd> Confirm both picks<br><kbd class=cap>B</kbd> Edit picks · <kbd>↓</kbd> Return to Confirm</p><p>Cribbage scoring<br><kbd>←</kbd> <kbd>→</kbd> Review combinations<br><kbd class=cap>A</kbd> Advance or continue from the summary<br><kbd>←</kbd> Reopen the last combination</p><p>Keyboard &nbsp; <kbd>X</kbd> / <kbd>A</kbd> Select &nbsp; <kbd>Z</kbd> / <kbd>B</kbd> Back<br><kbd>Space</kbd> Pause</p><p>Water ♠ and Grass ♣ pair in black.<br>Fire ♥ and Electric ♦ pair in red.</p><p>Each game and suit style keeps a separate match until you close or reload this page.</p><button onclick="this.parentNode.close()">Done</button></dialog>
+<dialog id=info><h2>Controls</h2><p><kbd class=cap>A</kbd> Play now<br><kbd class="cap back">B</kbd> Settings and How to Play</p><p><kbd>↑</kbd> <kbd>↓</kbd> Choose a row<br><kbd>←</kbd> <kbd>→</kbd> Change a setting</p><p><kbd class=cap>A</kbd> Select or advance dialogue<br><kbd class="cap back">B</kbd> Back</p><p>Euchre bidding<br><kbd class=cap>A</kbd> Order up or call<br><kbd class="cap back">B</kbd> Pass when allowed<br>Hold <kbd class=cap>A</kbd> for 5 seconds to go solo. In round two, choose the suit with the arrows and press <kbd class=cap>A</kbd>.</p><p>Press <kbd class=cap>A</kbd> to dismiss each message immediately.</p><p>Cribbage discards<br><kbd class=cap>A</kbd> Raise or lower a card<br><kbd class=cap>A</kbd> Confirm both picks<br><kbd class="cap back">B</kbd> Edit picks · <kbd>↓</kbd> Return to Confirm</p><p>Cribbage scoring<br><kbd>←</kbd> <kbd>→</kbd> Review combinations<br><kbd class=cap>A</kbd> Advance or continue from the summary<br><kbd>←</kbd> Reopen the last combination</p><p>Keyboard &nbsp; <kbd>X</kbd> / <kbd>A</kbd> Select &nbsp; <kbd>Z</kbd> / <kbd>B</kbd> Back<br><kbd>Space</kbd> Pause</p><p>Water ♠ and Grass ♣ pair in black.<br>Fire ♥ and Electric ♦ pair in red.</p><p>Each game and suit style keeps a separate match until you close or reload this page.</p><button onclick="this.parentNode.close()">Done</button></dialog>
 <dialog id=confirm><h2>Restart this match?</h2><p>Progress in this match will be lost.</p><button onclick="this.parentNode.close()">Cancel</button> <button id=restart>Restart</button></dialog>
 <div id=error role=alert></div>
 <script>

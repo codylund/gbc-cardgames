@@ -220,10 +220,24 @@ class Game:
         assert not errors, (self.tag, errors, FAILURES)
 
 
+def check_button(g, screen, button, column, label=None):
+    # Compare the full 16x24 tile cell, including the inset on each side.
+    # The counting screen scrolls four pixels to center its five cards.
+    x = column * 8 - (4 if screen.startswith("summary-") else 0)
+    reference = 8 if button == "A" else 72
+    expected = g.frames["title"].crop((reference, 120, reference+16, 144))
+    actual = g.frames[screen].crop((x, 120, x+16, 144))
+    assert actual.tobytes() == expected.tobytes(), (screen, button, x)
+    if label:
+        assert g.row()[column+2:].replace("~", "Y").startswith(label), (screen, g.row())
+
+
 def menus(g):
     g.tick(340)
     g.gb.tick(2, True)
     g.snap("title")
+    check_button(g, "title", "A", 1, "START")
+    check_button(g, "title", "B", 9, "SETTINGS")
     start = g.save()
     g.step("b")
     g.snap("settings")
@@ -246,6 +260,7 @@ def menus(g):
     g.step()
     assert "HOW TO PLAY" in g.row(0)
     g.snap("help")
+    check_button(g, "help", "B", 7, "BACK")
     g.step("b")
     assert g.read("menuRow") == 4
     g.step("down")
@@ -273,6 +288,7 @@ def finish_match(g):
         if g.name == "Cribbage":
             assert ("SKUNK" in g.row(11)) == (min(g.values("score", 2)) <= 90)
         g.snap("victory" if winner else "defeat")
+        check_button(g, "victory" if winner else "defeat", "A", 4, "PLAY AGAIN")
         frame = g.frames["victory" if winner else "defeat"]
         assert frame.crop((64, 0, 96, 24)).getcolors() == [(32*24, NAVY)]
         # The rim tiles must not reintroduce floorboards at the corners.
@@ -417,6 +433,8 @@ def euchre(g, start):
     g.wait("key")
     assert g.read("up") == 8 and g.read("dealer") == 0
     g.snap("bid")
+    check_button(g, "bid", "A", 7)
+    check_button(g, "bid", "B", 1)
     check_hand(g, 31, None)
     g.cards.check(g.frames["bid"], 72, 40, g.read("up"), "normal", "upcard")
     bid = g.save()
@@ -424,8 +442,9 @@ def euchre(g, start):
     g.gb.button("a",310)
     g.tick(182)
     g.gb.tick(3, True)
-    assert "SOLO 3/5S" in g.row() and g.read("out") == 4
+    assert "SOLO  3/5S" in g.row() and g.read("out") == 4
     g.snap("solo-hold")
+    check_button(g, "solo-hold", "A", 4, "SOLO")
     g.tick(109)
     assert g.read("out") == 4
     g.wait("banner")
@@ -435,6 +454,8 @@ def euchre(g, start):
     g.step("b")
     assert "CALL" in g.row() and g.read("secondBi")
     g.snap("round-two")
+    check_button(g, "round-two", "A", 7, "CALL")
+    check_button(g, "round-two", "B", 1)
     g.step()
     assert "TRUMP" in g.row() and [ord(g.row()[i]) for i in (10, 13, 16)] == [93, 94, 95]
     g.snap("suit-picker")
@@ -622,6 +643,7 @@ def cribbage(g, start):
         assert int(g.row(12)[14:17]) == total
         check_crib_badge(g, page == 2)
         g.snap(f"summary-{page}")
+        check_button(g, f"summary-{page}", "A", 18)
     scores = g.values("score", 2)
     g.step("left", "light")
     assert "Pair!" in g.row(14)

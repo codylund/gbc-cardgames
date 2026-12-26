@@ -441,16 +441,6 @@ void init(void){
  clear();memset(old,255,360);show();DISPLAY_ON;SHOW_SPRITES;
  NR52_REG=128;NR50_REG=119;NR51_REG=17;
 }
-void keycap(U x,U y,U b,const char*text){
- U i;
- for(i=0;i<4;i++)put(x+i%2,y+i/2,197+b*4+i,4);
- x+=3;
- while(*text){
- for(i=0;i<7 && "BACKGIN"[i]!=*text;i++);
- if(i<7){put(x,y,i*2,0);put(x,y+1,i*2+1,0);}
- x++;text++;
- }
-}
 #define PAPER 10
 #define INK 11
 void panel(U top,U bottom){
@@ -493,7 +483,8 @@ void howToPlay(void){
  center(8,"15 OR 31 SCORES 2",1);center(9,"PAIRS AND RUNS ADD",0);center(10,"POINTS TOO.",0);
  center(12,"PONE COUNTS FIRST",0);center(13,"THEN DEALER AND",0);center(14,"DEALER CRIB.",0);
 #endif
- keycap(6,16,0,"BACK");next();
+ actionStrip();set_bkg_palette(6,1,lightInk);prompt(7,1,"BACK");next();
+ set_bkg_palette(0,1,colors);set_bkg_palette(6,1,colors+24);
 }
 U menuInput(void){
  U k=key();
@@ -526,7 +517,7 @@ U title(void){
  set_bkg_palette(1,1,colors+4);
  for(i=0;i<w*2;i++)put(10-w/2+i%w,6+i/w,first+i,1);
  for(i=0;i<5;i++)fly((i%4)*13+(i==2?0:10+i%3),9,9,5+2*i,9);
- show();actionStrip();cap(1,0);label(3,16,"START",6);cap(9,1);label(11,16,"SETTINGS",6);rise();
+ show();actionStrip();prompt(1,0,"START");prompt(9,1,"SETTINGS");rise();
  do{k=key();}while(!(k&(J_A|J_B|J_START)));
  score[0]=score[1]=0;dealer=rnd(2);menuRow=0;
  gatherFan(5,9,9,9);

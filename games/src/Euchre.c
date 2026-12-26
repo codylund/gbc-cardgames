@@ -289,7 +289,7 @@ void deal(void){
  if(p)fly(c,fx[p],fy[p],px[p],py[p]);
  removeCard(h[p],size[p],i);size[p]--;played[p]=c;
  if(!p)slide(h[0],size[0],i,c,px[p],py[p]);
- table(99);playNote(p,c);
+ table(99);show();settlePlay();
  p=advance(p);
  }
  p=best;wins[p&1]++;collectTrick(p);

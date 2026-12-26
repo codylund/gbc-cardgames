@@ -71,12 +71,7 @@ void dialog(U p,const char *text){
  while(!(joypad()&J_A))vsync();
  reacting=0;hide_sprite(0);dismissStrip();tone(210);
 }
-void playNote(U p,U c){
- char line[11]="PLAYS ";
- U r=rank(c),i=6;
- if(r==9)line[i++]='1';
- line[i++]="A234567890JQK"[r];
- line[i++]="[]^_"[suit(c)];
- line[i]=0;
- dialog(p,line);
+// Leave the landed card visible for a beat before the next turn.
+void settlePlay(void){
+ delayf(fastCards?8:15);
 }

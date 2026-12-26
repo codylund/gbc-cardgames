@@ -156,13 +156,14 @@ class Game:
         while self.event == "dialog":
             self.until(lambda: self.row()[18] == chr(220), "dialog caret", 120)
             self.tick(5)
+            assert "PLAYS " not in self.row(), self.row()
             assert bool(self.read("reacting")) == (0 < self.actor < 4)
             assert self.row()[4 if self.actor < 4 else 1] != " ", self.row()
             if self.name == "Euchre":
                 if expected == "dialog":
                     break
             elif not any(note in self.row() for note in
-                         ("PLAYS ", "TWO TO CRIB", "CUTS THE DECK", "LAST CARD")):
+                         ("TWO TO CRIB", "CUTS THE DECK", "LAST CARD")):
                 break
             # Preserve the accumulated impact samples across action prompts.
             self.event = None

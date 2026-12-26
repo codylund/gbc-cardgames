@@ -89,7 +89,37 @@ class Game:
     def tick(self, n=1):
         self.gb.tick(n, False)
         if n == 1:
-            self.scroll.append(self.mem[0xff42])
+            shake = self.mem[0xff42]
+            self.scroll.append(shake)
+            if shake:
+                self.check_dust(shake)
+
+    def check_dust(self, shake):
+        # The OAM face must still be in flight when the board moves.
+        y, x, tile = self.mem[0xfe00:0xfe03]
+        assert 96 <= tile < 122 and 1 <= shake <= 3, (self.tag, tile, shake)
+        frame = 3 - shake
+        if shake == 3:
+            self.contact = (x, y)
+        else:
+            assert ((x, y) == self.contact) == (shake == 1), (self.tag, x, y, shake)
+        if self.name == "Euchre":
+            assert self.contact in ((80, 80), (48, 78), (80, 48), (112, 78))
+            row = 7 if self.contact[1] == 48 else 11
+            addr = 0x9800 + 32*row + self.contact[0]//8 - 1
+            assert list(self.mem[0, addr:addr+2]) == [60+frame]*2
+            assert list(self.mem[1, addr:addr+2]) == [0, 32]
+            # The right tally must keep its own objects throughout the hit.
+            if self.read("out") != 3:
+                assert self.mem[0xfe50] == 64 and self.mem[0xfe54] == 72
+            tile_addr = 0x9000 + 16*(60+frame)
+        else:
+            assert self.contact[1] == 80
+            gap = 2 + 2 * frame
+            assert list(self.mem[0xfe78:0xfe80]) == [
+                y+19, x-gap, frame, 4, y+19, x+8+gap, frame, 36]
+            tile_addr = 0x8000 + 16*frame
+        assert any(self.mem[0, tile_addr:tile_addr+16])
 
     def until(self, predicate, label, limit=800):
         for _ in range(limit):

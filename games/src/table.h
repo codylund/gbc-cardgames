@@ -95,12 +95,42 @@ void seat(U pos,U id,U x,U y,U flip){
  set_sprite_prop(i,(id==2?1:0)|(flip?32:0));
  move_sprite(i,GRID_X(x+8,j),GRID_Y(y+16,j));
  }}
-// Three diminishing jolts. Move the board only after the card is stamped.
-void impact(void){
- U d;
- for(d=3;d;d--){
- vsync();SCY_REG=d;
- vsync();SCY_REG=0;
+// The first contact (11), rebound (13) and landing (15) share a
+// clock with the jolts. Fast play still shows each pulse and reset.
+U slam;
+#ifdef EU
+// All 40 objects are occupied. Stamp the two clear felt cells below
+// the destination in VBlank, leaving the tallies and seats untouched.
+U *dustCells;
+#else
+// Cribbage reserves objects 0..29 for flying and sliding cards.
+#define PUFF 30
+#endif
+void flightFrame(U t){
+ if(!slam || t<11){vsync();return;}
+ U d=3-((t-11)>>1);
+#ifdef EU
+ if(t==11)dustCells=(U*)0x9800+(shadow_OAM[0].y<60?7*32:11*32)+(shadow_OAM[0].x/8-1);
+ vsync();
+ VBK_REG=1;dustCells[0]=0;dustCells[1]=32;VBK_REG=0;
+ dustCells[0]=dustCells[1]=63-d;
+#else
+ U x=shadow_OAM[0].x,y=shadow_OAM[0].y+19;
+ set_sprite_prop(PUFF,4);set_sprite_prop(PUFF+1,4|S_FLIPX);
+ set_sprite_tile(PUFF,3-d);set_sprite_tile(PUFF+1,3-d);
+ move_sprite(PUFF,x-8+2*d,y);move_sprite(PUFF+1,x+16-2*d,y);
+ vsync();
+#endif
+ SCY_REG=t&1?d:0;
+ if(fastCards||t==15){vsync();SCY_REG=0;}
+ if(t==15){
+#ifdef EU
+ dustCells[0]=dustCells[1]=32;
+ VBK_REG=1;dustCells[0]=dustCells[1]=0;VBK_REG=0;
+#else
+ hide_sprite(PUFF);hide_sprite(PUFF+1);
+#endif
+ slam=0;
  }
 }
 void roomBackground(void){
@@ -192,6 +222,9 @@ const U ease[]={1,3,13,32,59,88,100,110,118,124,127,128,127,124,127,128};
 // The face and back tiles (96..143) are already resident in VRAM.
 // Never rewrite a tile while the previous sprite can still be on screen.
 void loadFlight(U c){
+#ifndef EU
+ if(slam)set_sprite_data(0,3,art+60u*16u);
+#endif
  U i;
  for(i=0;i<6;i++){
  set_sprite_tile(i,ct(c,i));set_sprite_prop(i,cp(c));
@@ -279,7 +312,7 @@ void fly(U c,U sx,U sy,U dx,U dy){
  if(tailEnd){slideFaces(slideEnd,pivot,255);slideFaces(pivot,tailEnd,1);}
  }
 #endif
- vsync();
+ flightFrame(t+fastCards);
  }
 #ifdef EU
  // A dealer takes the upcard directly. Never stamp a card over a seat.
@@ -500,8 +533,13 @@ U menuInput(void){
  return k;
 }
 const palette_color_t buttonInk[]={W,RGB(29,20,12),RGB(30,9,10),D};
-U title(const char*s){
- U i,k,w=*s=='E'?10:12,first=*s=='E'?144:164;
+U title(void){
+ U i,k;
+#ifdef EU
+ const U w=10,first=144;
+#else
+ const U w=12,first=164;
+#endif
  clear();set_bkg_data(144,36,art+144u*16u);
  set_bkg_data(243,9,art+243u*16u);roomBackground();
  set_bkg_palette(1,1,colors+4);set_bkg_palette(6,1,buttonInk);

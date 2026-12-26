@@ -247,13 +247,14 @@ void pegging(void){
  movingFace(tailEnd,remaining[v],handX(remainingCount,v));tailEnd+=6;
  }
  }
+ slam=v=peg(c);
  fly(c,p?11:handX(remainingCount,slot),p?1:HAND_Y,pegX(n),PEG_Y);
  if(!p){used[0]|=1<<i;packHand();hand(remaining,remainingCount,99,255);}
  settleRow();
  owner[n]=p;
- v=peg(c);total+=val(c);stack[n++]=c;last=p;rest--;
+ total+=val(c);stack[n++]=c;last=p;rest--;
  playview(9);show();
- if(v){impact();award(p,v,total==31?"31!":total==15?(v==2?"Fifteen!":"15 combo"):n>1&&rank(stack[n-2])==rank(c)?(v==2?"Pair!":v==6?"Triplet":"Quads"):"Run!");}else delayf(fastCards?8:15);
+ if(v)award(p,v,total==31?"31!":total==15?(v==2?"Fifteen!":"15 combo"):n>1&&rank(stack[n-2])==rank(c)?(v==2?"Pair!":v==6?"Triplet":"Quads"):"Run!");else delayf(fastCards?8:15);
  if(done()){collectCount();return;}
  if(total==31){collectCount();go=0;p^=1;}
  else if(!rest){award(p,1,"Last");collectCount();}
@@ -303,7 +304,7 @@ void main(void){
  U a,b,k;
  init();
  for(;;){
- if(title("CRIBBAGE")&J_B){
+ if(title()&J_B){
  for(;;){
  settingsScreen();
  option(0,"SORT BY",byRank?"RANK":"SUIT");

@@ -139,7 +139,7 @@ void slide(U*h,U n,U slot,U c,U motionX,U motionY){
  if(t==7)stripColors(h,n,slot,opening?2:0);
  positionFlight(opening?9:target,opening?5:HAND_Y,opening?target:motionX,opening?HAND_Y:motionY,t);
  if(!fastCards||(t&1)){
- vsync();publishStrip();
+ flightFrame(t);publishStrip();
  if(t==7)commitHand(0);
  }
  }

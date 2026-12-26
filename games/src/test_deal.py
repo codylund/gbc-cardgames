@@ -28,7 +28,7 @@ def verify_deal(folder):
      for y in (15,17):
       assert all(m[1,0x9c00+32*(y-15)+x]==0 for x in range(20))
      break
-    if get('map',149)!=14 or m[0xfe02]==69:continue
+    if get('map',149)!=14:continue
     if 16<m[0xfe00]<64:
      upper+=1
      for j in range(6):

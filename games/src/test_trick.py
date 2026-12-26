@@ -109,7 +109,7 @@ if 'solo' in sys.argv:
 g.tick(340,False);step('a',240)
 for i in range(15000):
  if not active:
-  if tested==0 and 'solo' in sys.argv and 228 in list(m[0x9a00:0x9a14]):
+  if tested==0 and 'solo' in sys.argv and list(m[0x9a03:0x9a06])==[228,229,230]:
    g.tick(8,False);g.button('a',310);g.tick(320,False)
   step('a')
   continue

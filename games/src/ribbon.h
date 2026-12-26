@@ -259,13 +259,7 @@ void eventBand(U kind,U who,U cardId){
  bankTrick(who);
  }else{
  if(kind==HAND_BAND)resultBand(who,cardId);
- else{
- // The incoming ribbon covers the seat. Anchor the mark to its portrait.
- set_sprite_data(69,1,art+221u*16u);
- set_sprite_tile(0,69);set_sprite_prop(0,0);
- if(who)move_sprite(0,42,71);
- confirmBand();hide_sprite(0);
- }
+ else confirmBand();
  for(i=0;i<16;i++)exitBand(i);
  }
  ribbonX=0;HIDE_WIN;

@@ -49,11 +49,9 @@ def draw(eu):
    m.append(tile(data));p.append(palette+8)
  def put(x,y,a,pal):
   m[y*20+x]=tile(a);p[y*20+x]=pal+8
- # Side players sit directly over the same floorboards as the rest
- # of the room. Their sprite silhouettes supply the only outline.
- # Chair at the far end of the table.
+ # Mirror both halves of the north chair to leave room for side seats.
  for j in range(2):
-  for tx in range(4):
+  for tx in range(2):
    a=[]
    for v in range(8):
     r=[]
@@ -68,6 +66,26 @@ def draw(eu):
      r.append(c)
     a.append(r)
    put(8+tx,j,a,4)
+   put(11-tx,j,a,4+32)
+ if eu:
+  # The backrest faces out. Flip each half vertically and horizontally
+  # to match the players while keeping the corners clear of the floor.
+  for tx in range(3):
+   a=[]
+   for y in range(8):
+    r=[]
+    for u in range(8):
+     x=8*tx+u
+     c=2 if y==0 else 0 if y==1 else 1
+     d=min(x-2,21-x,y)
+     if d>=0:
+      c=3 if not d else 0 if d==1 else 2 if d==2 else 1
+      if x<7 and y:c=[3,0,1,2,3][x-2]
+     r.append(c)
+    a.append(r)
+   for ty in range(2):
+    put(tx,7+ty,a,4+64*ty)
+    put(19-tx,7+ty,a,4+64*ty+32)
  # Blank felt shares the card tile bank. When a trick clears, tile 32
  # must never be interpreted as the other bank's lettering for one scanline.
  if eu:

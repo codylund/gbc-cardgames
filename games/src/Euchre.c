@@ -32,10 +32,12 @@ void table(U sel){
 
  hand(h[0],size[0],sel,sel<size[0]?choices:255);
 }
-const palette_color_t accent[]={D,G,W,D};
+const palette_color_t accent[]={D,G,W,RGB(6,6,9)};
 U humanBid(U round,U forced){
  U k,s=suit(up),i,v=0,holding;
  unsigned start,elapsed;
+ // Ribbon edges occupy tiles 192..207 until the previous hand ends.
+ if(!round)set_bkg_data(BUTTON_TILE,3,art+BUTTON_TILE*16u);
  for(;;){
  table(99);show();actionStrip();set_bkg_palette(1,1,accent);
  if(!forced){
@@ -44,10 +46,8 @@ U humanBid(U round,U forced){
  cap(7,0);
  if(round)label(9,16,"CALL",6);
  else for(i=0;i<6;i++)put(9+i,16,14+i,6);
- for(i=0;i<6;i++){
- if(!round||i<4)put(9+i,17,219,1);
- put(16+i%3,15+i/3,222+i,i<3?1:6);
- }
+ for(i=0;i<(round?4:6);i++)put(9+i,17,219,1);
+ for(i=0;i<9;i++)put(16+i%3,15+i/3,i,1);
  rise();
  do{k=key();}while(!(k&(forced?J_A:J_A|J_B)));
  if(k&J_A){
@@ -244,7 +244,7 @@ void deal(void){
  for(i=0;i<4;i++){
  p=(dealer+i+1)&3;s=bid(p,r);
  if(s<4){maker=p;tr=s;break;}
- table(99);strcpy(headline,names[p]);strcat(headline," PASSES");dialog(p,headline);
+ if(p){table(99);strcpy(headline,names[p]);strcat(headline," PASSES");dialog(p,headline);}
  }
  if(maker<4)break;
  secondBid=1;
@@ -274,7 +274,6 @@ void deal(void){
  removeCard(h[dealer],6,i);size[dealer]=5;
  if(!dealer)slide(h[0],5,i,c,9,DISCARD_Y);
  else sort(h[dealer],5);
- table(99);dialog(dealer,"DISCARDS ONE");
  }
  p=advance(dealer);
  for(t=0;t<5;t++){

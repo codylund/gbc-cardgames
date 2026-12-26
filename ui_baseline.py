@@ -158,7 +158,9 @@ class Game:
             self.until(lambda: self.row()[18] == chr(220), "dialog caret", 120)
             self.tick(5)
             assert "PLAYS " not in self.row(), self.row()
-            assert bool(self.read("reacting")) == (0 < self.actor < 4)
+            assert not self.mem[0xfe00], "unexpected reaction sprite over the table"
+            if self.name == "Euchre":
+                assert self.actor != 0 and "DISCARDS" not in self.row(), self.row()
             assert self.row()[4 if self.actor < 4 else 1] != " ", self.row()
             if self.name == "Euchre":
                 if expected == "dialog":
@@ -376,9 +378,9 @@ def check_badges(frame, trump=None, *, seats_visible=False):
         assert pixels(72, 8, 16, 16) & {blue, red} == {red}
         return
 
-    # The player sprites have a transparent margin on the wooden floor.
+    # The outer two pixels of floor remain clear beside each chair.
     if seats_visible:
-        for x in (2, 5, 154, 157):
+        for x in (0, 1, 158, 159):
             assert (24, 32, 72) not in pixels(x, 64, 1, 16)
         # The 20-pixel card face and the seated players share line 72.
         for x in (40, 104):
@@ -406,16 +408,14 @@ def euchre(g, start):
     # Deal 28 lets every CPU pass both rounds, so we can replay each bidding path.
     g.dealer, g.seeds = 0, [28]
     opening(g)
-    rise, reaction = [], []
+    rise = []
     for frame in range(700):
         g.tick()
-        if g.mem[0xfe02] == 69 and g.mem[0xfe00]:
-            reaction.append(tuple(g.mem[0xfe00:0xfe02]))
+        assert not (g.mem[0xfe02] == 69 and g.mem[0xfe00])
         if g.mem[0xff40]&32 and g.mem[0xff4a] >= 120:
             rise.append(g.mem[0xff4a])
         if "ETHAN PASSES" in g.row():
             break
-    assert len(set(reaction)) >= 4 and all(x == 33 for y, x in reaction)
     assert len(set(rise)) >= 17 and rise == sorted(rise,reverse=True)
     g.gb.tick(8, True)
     g.snap("pass")
@@ -426,15 +426,29 @@ def euchre(g, start):
     g.restore(early)
     g.press("b")
     g.tick(220)
-    assert g.mem[0xfe02] == 69 and g.mem[0xfe00] and g.mem[0xfe01] == 33
-    assert [g.mem[0,0x9c01+i] for i in (0,32,64,1,33,65)] == list(range(231,237))
+    assert not g.mem[0xfe00] and "ETHAN PASSES" in g.row()
+    assert [g.mem[0,0x9c01+i] for i in (0,32,64,1,33,65)] == list(range(230,236))
     assert "ETHAN PASSES" in g.row()
     g.press("a")
     g.wait("key")
     assert g.read("up") == 8 and g.read("dealer") == 0
     g.snap("bid")
+    assert g.row()[3:6] == "".join(map(chr, range(228, 231)))
     check_button(g, "bid", "A", 7)
     check_button(g, "bid", "B", 1)
+    frame = g.frames["bid"]
+    # Side backrests flank the players. Floorboards remain visible outside.
+    for y in range(64, 80):
+        for x in range(7):
+            assert frame.getpixel((x,y)) == frame.getpixel((159-x,y))
+    assert frame.getpixel((2,70)) == NAVY and frame.getpixel((1,70)) != NAVY
+    # The hint uses the same seams as the surrounding strip.
+    for y in (121, 122, 141):
+        for x in range(128, 152):
+            assert frame.getpixel((x,y)) == frame.getpixel((120,y))
+    assert [y for y in range(120,144) if any(
+        frame.getpixel((x,y)) in ((248,192,64),(248,240,208)) for x in range(128,152)
+    )] == [*range(126,131), *range(133,138)]
     check_hand(g, 31, None)
     g.cards.check(g.frames["bid"], 72, 40, g.read("up"), "normal", "upcard")
     bid = g.save()
@@ -469,8 +483,7 @@ def euchre(g, start):
     check_badges(g.frames["second-call"], g.read("tr"))
     g.restore(bid)
     g.step("b")
-    for _ in range(2):
-        g.step("b" if not _ else "a","dialog")
+    g.step("b", "dialog")
     assert "ALL PASSED" in g.row()
     g.snap("all-pass")
     g.press("a")
@@ -483,7 +496,7 @@ def euchre(g, start):
     g.dealer, g.seeds = 0, [28]
     g.step()
     g.step("b")
-    assert "CALL" in g.row() and chr(228) not in g.row()
+    assert "CALL" in g.row() and g.row()[3:6] != "".join(map(chr, range(228, 231)))
     g.snap("stick-dealer")
     g.press("b")
     g.tick(50)
@@ -495,6 +508,7 @@ def euchre(g, start):
     g.dealer, g.seeds = 0, [84]
     g.step("a", "banner")
     assert headline(g) == "KRIS ORDERS UP SOLO" and g.read("out") == 0
+    assert not g.mem[0xfe00], "unexpected reaction over caller"
     g.snap("partner-solo")
     g.step()
     check_dealer_prompt(g)
@@ -557,6 +571,20 @@ def euchre(g, start):
     g.step("a", "banner")
     assert headline(g) == "RED + KRIS MADE IT" and g.values("score", 2) == [10, 0]
     g.snap("hand-result")
+    # A complete set of ribbons has reused the top three tiles of A.
+    # Continue the same game into a CPU dealer pickup before testing victory.
+    finished = g.save()
+    g.mem[g.sym["score"]] = 4
+    g.seeds = [28]
+    g.step()
+    g.snap("next-bid")
+    check_button(g, "next-bid", "A", 7)
+    check_button(g, "next-bid", "B", 1)
+    assert g.read("dealer") == 1
+    g.step("a", "banner")
+    g.step()
+    assert g.values("size", 4) == [5, 5, 4, 4]
+    g.restore(finished)
     finish_match(g)
     g.seeds, g.dealer = [28], 0
     replay(g)

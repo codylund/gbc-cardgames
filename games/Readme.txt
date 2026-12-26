@@ -10,8 +10,8 @@ rows. Up from the first row jumps to Start Game. Left and Right
 cycle values. Text Speed controls how quickly the strip slides up.
 Frame chooses one of eight settings borders. Select Start Game and press
 A to begin. B returns to the title. Changes last until you reset the ROM.
-Messages stay visible for at least three seconds and wait for A. An early
-tap counts once the message is fully visible. Choose with the D-pad and
+Each action shows the player's portrait. An exclamation marks the
+other players when they act. Press A to dismiss each message immediately. Choose with the D-pad and
 press A to confirm or advance. Gold marks the selected card. Sound
 volume follows the device. Each game is single-player against the CPU.
 
@@ -72,7 +72,8 @@ Played cards stay in one centered row. After the fifth card, the oldest
 cards overlap. Their ranks and suits stay visible. The badge at right
 shows the count.
 Go is automatic. When the count ends, played cards move together face down
-into each player’s pile. The gold stack is the crib.
+into each player’s pile. The gold stack is the crib. The small card beside
+your opponent shows how many cards they have left to play.
 Score 2 for 15 or 31, 2/6/12 for consecutive pairs/triples/quads,
 and the length of the longest ending run of at least three distinct
 consecutive ranks in any order. Last card or go earns 1 unless 31.
@@ -82,8 +83,7 @@ The portrait identifies the owner. CRIB appears only for the crib.
 The rightmost card is the starter shared by both hands and the crib.
 The spotlight shows each combination. A or Right advances.
 Left steps back one combination.
-The last dot is the summary. After the last spotlight it appears
-automatically with a horizontal slide and waits for A.
+The last dot is the summary. Press A on the last spotlight to see it.
 Each hand and the crib have their own page showing points by category,
 the total and the owner's score at that point. A continues to the next
 count. Left on a summary reopens the last combination. Left on the first

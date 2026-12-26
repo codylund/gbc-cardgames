@@ -13,7 +13,7 @@ void award(U p,U points,const char*why){
  score[p]+=points;if(score[p]>121)score[p]=121;seatScores();
 
  tone(195);delayf(6);tone(235);
- dialog(why,"");
+ dialog(p,why);
 }
 U done(void){return score[0]>=121||score[1]>=121;}
 U shownTotal=99,baseTile=243;
@@ -123,7 +123,7 @@ void choose(void){
  for(i=6;i--; )if(raised[i]){
  picks[num]=i;crib[num++]=h[0][i];
  }
- react(0);dismissStrip();discardPair();
+ dismissStrip();discardPair();dialog(0,"TWO TO CRIB");dialog(1,"TWO TO CRIB");
 }
 // Ten tile columns fit between the left margin and the total badge.
 // Each play beyond five covers half of the next two oldest cards.
@@ -162,11 +162,15 @@ void packHand(void){
  slots[i]=remainingCount;remaining[remainingCount++]=h[0][i];
  }
 }
+void northHand(void){
+ static const char left[]="4332322132212110";
+ put(12,1,59,6);put(13,1,left[used[1]],6);
+}
 void playview(U sel){
  U i,legal=0,mask=pegOptions(0);
 
  packHand();board();totalBadge();
- if(used[1]!=15)faceDown(11,1,BACK_INK);
+ northHand();
  for(i=0;i<2;i++)if(piled[i])faceDown(pileX[i],pileY[i],BACK_INK);
  for(i=0;i<n;i++)pegCard(i);
  for(i=0;i<4;i++)if(mask&(1<<i))legal|=1<<slots[i];
@@ -231,13 +235,13 @@ void pegging(void){
  U p=dealer^1,i,c,v,slot,go=0,last=0,rest=8;
  used[0]=used[1]=piled[0]=piled[1]=n=total=0;
  while(rest&&!done()){
- i=pick(p);react(p);
+ i=pick(p);
  if(i==9){
- if(!go){playview(9);dialog(p?"CPU CALLS GO!":"YOU CALL GO!","");go=1;p^=1;continue;}
- score[last]++;collectCount();p=last^1;go=0;continue;
+ if(!go){playview(9);dialog(p,p?"CPU CALLS GO!":"YOU CALL GO!");go=1;p^=1;continue;}
+ award(last,1,"LAST CARD");collectCount();p=last^1;go=0;continue;
  }
  c=h[p][i];
- // Lift the last north card out of its stack at takeoff.
+ // Update the count at takeoff.
  if(p)used[1]|=1<<i;
  spread();slot=p?0:slots[i];
  // Leave two objects per scanline free for the dust.
@@ -252,13 +256,13 @@ void pegging(void){
  }
  }
  slam=v=peg(c);
- fly(c,p?11:handX(remainingCount,slot),p?1:HAND_Y,pegX(n),PEG_Y);
+ fly(c,p?12:handX(remainingCount,slot),p?1:HAND_Y,pegX(n),PEG_Y);
  if(!p){used[0]|=1<<i;packHand();hand(remaining,remainingCount,99,255);}
  settleRow();
  owner[n]=p;
  total+=val(c);stack[n++]=c;last=p;rest--;
  playview(9);show();
- if(v)award(p,v,total==31?"31!":total==15?(v==2?"FIFTEEN!":"15 COMBO"):n>1&&rank(stack[n-2])==rank(c)?(v==2?"PAIR!":v==6?"TRIPLET":"QUADS"):"RUN!");else delayf(fastCards?8:15);
+ if(v)award(p,v,total==31?"31!":total==15?(v==2?"FIFTEEN!":"15 COMBO"):n>1&&rank(stack[n-2])==rank(c)?(v==2?"PAIR!":v==6?"TRIPLET":"QUADS"):"RUN!");else playNote(p,c);
  if(done()){collectCount();return;}
  if(total==31){collectCount();go=0;p^=1;}
  else if(!rest){award(p,1,"LAST");collectCount();}
@@ -266,17 +270,17 @@ void pegging(void){
  }
 
 }
-// Keep returned cards visible as a stack until the next scene.
+// Fold returned cards into the deck or the north hand indicator.
 void landBacks(U count,U x,U y){
  backs(count,8,8);
- if(y==7)card(x,y,52);else faceDown(x,y,BACK_INK);
+ if(y==7)card(x,y,52);else northHand();
  show();vsync();releaseCards();delayf(4);
 }
 void clearDeal(void){
  U i,k=0;
  packHand();
  for(i=0;i<remainingCount;i++)route(k++,handX(remainingCount,i),HAND_Y,9,7);
- if(used[1]!=15)route(k++,11,1,9,7);
+ if(used[1]!=15)route(k++,12,1,9,7);
  for(i=0;i<2;i++)if(piled[i])route(k++,pileX[i],pileY[i],9,7);
  route(k++,3,4,9,7);route(k++,15,4,9,7);
  interior(4);seatScores();landBacks(k,9,7);
@@ -294,11 +298,11 @@ void deal(void){
  dealtBoard(6,4);hand(h[0],4,99,255);
  fly(52,9,7,15,4);
  dealtBoard(6,4);hand(h[0],4,99,255);
- if(rank(starter)==10)award(dealer,2,"HEELS");else show();
+ if(rank(starter)==10)award(dealer,2,"HEELS");else dialog(dealer^1,"CUTS THE DECK");
  // The four kept backs travel to the north player before pegging.
  used[0]=used[1]=piled[0]=piled[1]=0;
- for(i=0;i<4;i++)route(i,6+2*i,4,11,1);
- board();hand(h[0],4,99,255);landBacks(4,11,1);
+ for(i=0;i<4;i++)route(i,6+2*i,4,12,1);
+ board();hand(h[0],4,99,255);landBacks(4,12,1);
  if(!done())pegging();
  clearDeal();
  if(!done())countDeal();
@@ -328,7 +332,7 @@ void main(void){
  shuffle(52);a=deck[5];b=deck[17];dealer=rank(b)<rank(a);
  interior(4);scoreBadge(0);scoreBadge(1);hide_sprite(CHIP);hide_sprite(SHADOW);
  card(9,7,52);fly(a,9,7,9,HAND_Y);fly(b,9,7,9,4);
- dialog(rank(a)==rank(b)?"TIE! CUT AGAIN.":dealer?"CPU DEALS.":"YOU DEAL.","");
+ dialog(rank(a)==rank(b)?4:dealer,rank(a)==rank(b)?"TIE! CUT AGAIN.":dealer?"CPU DEALS.":"YOU DEAL.");
  route(0,9,HAND_Y,9,7);route(1,9,4,9,7);
  interior(4);scoreBadge(0);scoreBadge(1);card(9,7,52);landBacks(2,9,7);
  }while(rank(a)==rank(b));

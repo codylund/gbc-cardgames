@@ -17,6 +17,13 @@ def hit(n,x,y):
 seen=set()
 g.tick(340,False)
 focus=False
+if not crib:
+ # A deterministic all-pass first round exercises the second-round route.
+ def deal_fixture(_):
+  m[sym['dealer']]=0
+  m[sym['seed']]=28
+  m[sym['seed']+1]=0
+ g.hook_register(sym['shuffle']//16384,sym['shuffle'],deal_fixture,None)
 for t in range(6500):
  if t%45==10:
   if crib and 'DISCARD 2' in row(16):
@@ -31,7 +38,7 @@ for t in range(6500):
  if crib:
   if hit(2,9,7) and 'crib' not in seen:seen.add('opening cut')
   if hit(4,3,4):seen.add('crib')
-  if hit(4,11,1):seen.add('north hand')
+  if hit(4,12,1):seen.add('north hand')
   if hit(4,9,7):seen.add('collection')
   if m[0xff43]==4 and not m[0xff40]&8:break
  else:

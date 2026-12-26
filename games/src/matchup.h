@@ -2,7 +2,7 @@
 // the incoming scene at the same speed, with a gold slash at their seam.
 const palette_color_t blueSide[]={RGB(4,9,18),RGB(31,28,21),RGB(10,23,31),D};
 const palette_color_t redSide[]={RGB(15,4,10),RGB(31,28,21),RGB(31,7,12),D};
-const U introSlide[]={0,2,5,9,14,21,30,41,54,68,83,98,112,125,136,145,152,156,159,160};
+const U introSlide[]={0,1,2,4,6,9,13,18,23,29,36,43,51,59,67,76,85,94,102,110,118,125,132,138,143,148,152,155,157,158,159,160};
 const U slash[]={78,60,78,60,156,120,156,120,78,60,78,60,156,120,156,120};
 #ifdef EU
 #define INTRO_BUFFER euIntro
@@ -55,7 +55,7 @@ void matchup(void){
  memcpy(strip+384,strip+256,128);
  set_bkg_palette(5,1,blueSide);set_bkg_palette(7,1,redSide);
  set_bkg_palette(1,1,colors+4);
- for(i=0;i<20;i++){
+ for(i=0;i<32;i++){
  d=introSlide[i];actionEdge(d);
  vsync();WY_REG=0;
  LCDC_REG=(LCDC_REG&~LCDCF_WIN9C00)|LCDCF_WINON|LCDCF_BG9C00;
@@ -73,7 +73,7 @@ void matchup(void){
 #endif
  set_bkg_palette(1,1,colors+4);show();
  for(j=19;j<40;j++){INTRO_BUFFER[j]=shadow_OAM[j].y;hide_sprite(j);}
- for(i=0;i<90;i++){
+ for(i=0;i<102;i++){
  d=i<70?0:introSlide[i-70];
  if(d){
  actionEdge(d);

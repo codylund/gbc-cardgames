@@ -1,6 +1,6 @@
 """Run from games with 'python src/test_seats.py Euchre'."""
 import io
-exec(open('src/test_routes.py').read().split('for t in range(6500)')[0])
+exec(open('src/test_routes.py').read().split('focus=False')[0])
 state=io.BytesIO();g.save_state(state)
 def force(_):m[sym['dealer']]=d
 g.hook_register(1,sym['deal'],force,None)

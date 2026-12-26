@@ -17,10 +17,11 @@ def waitSummary():
   if m[0xff43]==4:break
   press('a',22)
  else:raise AssertionError(line())
- # Let all spotlight pages advance on their own, including the last one.
+ # The final combination also waits for input.
  while m[0xff40]&32:g.tick(1,False)
  travel=[]
- for _ in range(2600):
+ for frame in range(2600):
+  if frame%45==40 and 'New score' not in row(14):g.button('a',4)
   x=scroll()
   assert not m[0xff40]&32
   if x:travel.append(x if x<100 else x-96);continue
@@ -43,7 +44,7 @@ def check(page):
  return vals
 pages=[]
 for page in range(3):
- if page:press('a',75);waitSummary()
+ if page:press('a',110);waitSummary()
  pages.append(check(page))
  capture('handpage'+str(page))
 scores=read('score',2)
@@ -62,15 +63,15 @@ for page in (2,1,0):
  capture('combination'+str(page))
  if page:
   for _ in range(read('matchCou')[0]-1):press('left',45)
-  press('left',75)
+  press('left',115)
   assert check(page-1)==pages[page-1]
  assert scores==read('score',2)
 for page in range(3):
- if page:press('a',78)
+ if page:press('a',115)
  for j in range(read('matchCou')[0]):
   press('a' if page==1 else 'right',74 if j+1==read('matchCou')[0] else 47)
  assert check(page)==pages[page] and scores==read('score',2)
-press('a',100)
+press('a',130)
 assert scores==read('score',2) and dealer!=read('dealer')
 print('Per-hand score review passed',pages)
 g.stop(False)

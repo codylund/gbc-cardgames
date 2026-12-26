@@ -131,7 +131,7 @@ for i in range(15000):
   if held==20:g.button('b',4)
   if held==90:g.button('a',4)
  if counters()!=old:
-  assert held>=180,held
+  assert 90<=held<100,held
   old[winner]+=1
   assert counters()==old and folds==1 and landed,(old,counters(),winner,folds,num,landed)
   assert exposed and covered and clean and origin and target,(exposed,covered,clean,origin,target)

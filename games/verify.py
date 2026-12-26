@@ -25,7 +25,7 @@ saved=io.BytesIO()
 g.save_state(saved)
 for button in ('a','start'):
  saved.seek(0);g.load_state(saved)
- step(button,270)
+ step(button,345)
  assert 'START GAME' not in line(14)
  if name=='Euchre':assert get('size')==5 and get('goal')==10
  else:assert 'DEAL' in line(16) or 'TIE!' in line(16)

@@ -260,6 +260,9 @@ def peg_edges():
  return out+[list(tiles(edge))[2],blank[1],blank[3]]
 cribTiles=t[:144]+peg_edges()+t[164:252]
 assert len(cribTiles)==252
+# Miniature card back beside the opponent's remaining hand size.
+cribTiles[59]=next(tiles([list(map(int,r)) for r in
+ ('02222220','02333320','02322320','02000020','02122120','02111120','02222220','00000000')]))
 # After the BACK and AGAIN keycaps, slots 14..31 are free for Cribbage.
 # Center the face on y=72, with its one-pixel shadow just below it.
 cribTiles[14:22]=list(tiles(grid(16,6)+card('B')+grid(16,2)))

@@ -179,7 +179,7 @@ void collectTrick(U winner){
  heldCard=c;foldFace(c,16,0);foldFace(c,9,6);
  set_sprite_data(12,6,stackFrames);
  set_sprite_data(70,24,stackFrames+96);
- delayf(17);
+
  clearFace(winner);
  loadFlight(c);
  vsync();
@@ -242,14 +242,14 @@ void deal(void){
  size[0]=5;revealUp();
  for(r=0;r<2;r++){
  for(i=0;i<4;i++){
- p=(dealer+i+1)&3;s=bid(p,r);react(p);
+ p=(dealer+i+1)&3;s=bid(p,r);
  if(s<4){maker=p;tr=s;break;}
- table(99);dialog(names[p],"PASSES");
+ table(99);strcpy(headline,names[p]);strcat(headline," PASSES");dialog(p,headline);
  }
  if(maker<4)break;
  secondBid=1;
  }
- if(maker==4){table(99);dialog("ALL PASSED","");closeHand();return;}
+ if(maker==4){table(99);dialog(4,"ALL PASSED");closeHand();return;}
  set_sprite_data(64,4,art+252u*16u+64u*tr);
  table(99);
  if(!r)card(9,5,up);
@@ -268,18 +268,19 @@ void deal(void){
  fly(up,9,5,fx[dealer],fy[dealer]);
  }
  size[dealer]=6;
- i=pick(dealer,1);react(dealer);
+ i=pick(dealer,1);
  c=h[dealer][i];
  if(!dealer)table(99);
  removeCard(h[dealer],6,i);size[dealer]=5;
  if(!dealer)slide(h[0],5,i,c,9,DISCARD_Y);
  else sort(h[dealer],5);
+ table(99);dialog(dealer,"DISCARDS ONE");
  }
  p=advance(dealer);
  for(t=0;t<5;t++){
  lead=4;high=0;memset(played,99,4);
  for(j=0;j<(out<4?3:4);j++){
- i=pick(p,0);react(p);c=h[p][i];
+ i=pick(p,0);c=h[p][i];
  table(99);
  if(lead==4)lead=effective(c);
  s=power(c);
@@ -288,6 +289,7 @@ void deal(void){
  if(p)fly(c,fx[p],fy[p],px[p],py[p]);
  removeCard(h[p],size[p],i);size[p]--;played[p]=c;
  if(!p)slide(h[0],size[0],i,c,px[p],py[p]);
+ table(99);playNote(p,c);
  p=advance(p);
  }
  p=best;wins[p&1]++;collectTrick(p);

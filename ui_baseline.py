@@ -48,6 +48,8 @@ class Game:
 
     def signal(self, event):
         self.event = event
+        if event == "dialog":
+            self.actor = self.gb.register_file.A
 
     def spotlight(self):
         if self.gb.register_file.A == 0:
@@ -151,10 +153,20 @@ class Game:
 
     def wait(self, expected=None):
         self.until(lambda: self.event is not None, expected)
-        while self.name == 'Euchre' and expected != 'dialog' and self.event == 'dialog':
-            self.until(lambda: self.row()[18] == chr(220), 'pass caret')
-            self.tick(4)
-            self.press('a')
+        while self.event == "dialog":
+            self.until(lambda: self.row()[18] == chr(220), "dialog caret", 120)
+            self.tick(5)
+            assert bool(self.read("reacting")) == (0 < self.actor < 4)
+            assert self.row()[4 if self.actor < 4 else 1] != " ", self.row()
+            if self.name == "Euchre":
+                if expected == "dialog":
+                    break
+            elif not any(note in self.row() for note in
+                         ("PLAYS ", "TWO TO CRIB", "CUTS THE DECK", "LAST CARD")):
+                break
+            # Preserve the accumulated impact samples across action prompts.
+            self.event = None
+            self.gb.button("a", 4)
             self.until(lambda: self.event is not None, expected)
         if expected:
             assert self.event == expected, (expected, self.event, self.row())
@@ -356,18 +368,19 @@ def euchre(g, start):
             rise.append(g.mem[0xff4a])
         if "ETHAN PASSES" in g.row():
             break
-    assert len(set(reaction)) >= 4 and all(x == 20 for y, x in reaction)
-    assert len(set(rise)) >= 9 and rise == sorted(rise,reverse=True)
+    assert len(set(reaction)) >= 4 and all(x == 33 for y, x in reaction)
+    assert len(set(rise)) >= 17 and rise == sorted(rise,reverse=True)
     g.gb.tick(8, True)
     g.snap("pass")
     early = g.save()
     g.press("a")
-    g.tick(160)
-    assert "ETHAN PASSES" in g.row()
-    g.until(lambda: "KRIS PASSES" in g.row(), "queued dismissal", 110)
+    g.until(lambda: not g.mem[0xff40]&32, "immediate dismissal", 8)
+    g.until(lambda: "KRIS PASSES" in g.row(), "next player", 110)
     g.restore(early)
     g.press("b")
     g.tick(220)
+    assert g.mem[0xfe02] == 69 and g.mem[0xfe00] and g.mem[0xfe01] == 33
+    assert [g.mem[0,0x9c01+i] for i in (0,32,64,1,33,65)] == list(range(231,237))
     assert "ETHAN PASSES" in g.row()
     g.press("a")
     g.wait("key")
@@ -399,6 +412,7 @@ def euchre(g, start):
     g.step("right")
     g.step("a", "banner")
     assert g.read("tr") == 2 and headline(g) == "RED CALLS TRUMP"
+    assert not g.mem[0xfe00], "local caller should have no exclamation"
     g.snap("second-call")
     check_badges(g.frames["second-call"], g.read("tr"))
     g.restore(bid)
@@ -570,9 +584,9 @@ def cribbage(g, start):
             assert g.row().index(chr(91)) == (20 - len(labels)) // 2 + index
             if not index or index + 1 == len(labels):
                 g.snap(f"count-{page}-{index}")
-        # Twinkle repeats every 32 frames. Wait for the summary input loop.
-        g.until(lambda: g.event == "key", "automatic summary", 180)
-        g.wait("key")
+        g.tick(140)
+        assert "New score" not in g.row(14)
+        g.step()
         assert "New score" in g.row(14) and int(g.row(14)[14:17]) == score
         assert int(g.row(12)[14:17]) == total
         check_crib_badge(g, page == 2)

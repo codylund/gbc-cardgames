@@ -152,6 +152,13 @@ def scoreTiles(room,people):
     if u>=cut:row[x]=0 if u==cut+1 and 1<=y else 3
    a.append(row)
   append(a)
+ # Center the same face on the 24px action strip without score trim.
+ faceStart=len(art)
+ for i in range(len(people)):
+  for col in range(2):
+   off=20+4*i+2*col
+   column=bytes(12)+art[off][6:]+art[off+1]+bytes(10)
+   art.extend(column[y:y+16] for y in (0,16,32))
  # The last three pixels of each 19px plaque share a straight lower
  # rim and a rounded end. Flip the end tile for the right edge.
  for end in (False,True):
@@ -168,7 +175,7 @@ def scoreTiles(room,people):
  euGame=len(people)==4
  edgeCount=int(out.split("#define EDGE_TILES ")[1].split()[0])
  assert 128+(len(tiles) if euGame else crSize)+len(art)+edgeCount<=(246 if euGame else 231)
- return '#define SCORE_TILES '+str(len(art))+'\n'+array('plaques',b''.join(art))
+ return '#define STRIP_HEAD '+str(faceStart)+'\n#define SCORE_TILES '+str(len(art))+'\n'+array('plaques',b''.join(art))
 out+='#ifdef EU\n'+scoreTiles(eu,[0,1,2,3])+'#else\n'+scoreTiles(cr,[0,4])+'#endif\n'
 # Euchre trick collection. Keep each scale centered on the same 16x24 canvas.
 stackFrames=[]
@@ -238,7 +245,7 @@ eu=''.join(branch(True))+array('results',bytes(8)+movingEdges+bytes(24)+Path('re
 from matchup import versus
 eu+=array('intro',versus(encode))
 crib=''.join(branch(False))+array('intro',versus(encode,duel=True)+b''.join(band[2:]))
-for name,base,limit,names in [('euTrim',0xc800,0xd400,'borders'),('euIntro',0xc800,0xd400,'intro'),('euGame',0xd500,0xde00,'roomMap stackFrames results'),('euBoot',0xd400,0xde00,'roomTiles plaques players badges'),('crIntro',0xd500,0xda00,'intro'),('felt',0xc800,0xd300,'roomMap borders'),('boot',0xd500,0xdd00,'roomTiles plaques slashTiles players')]:
+for name,base,limit,names in [('euTrim',0xc800,0xd400,'borders'),('euIntro',0xc800,0xd400,'intro'),('euGame',0xd500,0xde00,'roomMap stackFrames results'),('euBoot',0xd400,0xde10,'roomTiles plaques players badges'),('crIntro',0xd500,0xda00,'intro'),('felt',0xc800,0xd300,'roomMap borders'),('boot',0xd500,0xdd00,'roomTiles plaques slashTiles players')]:
  source=eu if name.startswith('eu') else crib
  data=b''
  for k in names.split():

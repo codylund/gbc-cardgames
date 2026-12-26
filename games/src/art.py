@@ -248,7 +248,12 @@ assert len(cribTiles)==252
 # Align the Euchre plumes to the top of the felt row. Move the
 # trailing flecks outward as the cloud breaks up.
 for i in range(3):
- t[60+i]=[((b << i) & 255) for b in t[60+i][6-2*i:]]+[0]*(6-2*i)
+ # Use ivory on felt, keeping the alternate font bank's mint out of play.
+ plume=t[60+i][6-2*i:]+[0]*(6-2*i)
+ for j in range(0,16,2):
+  a,b=plume[j:j+2]
+  plume[j:j+2]=[(a|b)<<i & 255,(a&b)<<i & 255]
+ t[60+i]=plume
 # After the BACK and AGAIN keycaps, slots 14..31 are free for Cribbage.
 # Center the face on y=72, with its one-pixel shadow just below it.
 cribTiles[14:22]=list(tiles(grid(16,6)+card('B')+grid(16,2)))

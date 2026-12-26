@@ -22,11 +22,22 @@ def verify(game, directory, settings):
             g.tick(70, False)
     g.button('a', 4)
     entrance, exit_path, stripes = [], [], set()
+    margin_phases = set()
     for _ in range(285):
         # Render every frame once the right edge clears the deck. A later
         # restore of the title tiles must never hide a bad first frame.
         reveal = bool(exit_path and m[0xff40] & 32 and exit_path[-1] >= 104)
-        g.tick(1, reveal)
+        held = bool(exit_path and exit_path[-1] == 0)
+        g.tick(1, reveal or held)
+        if held:
+            # The bottom field is flipped. Check every visible pixel of
+            # both three-pixel margins while the diagonal stripes move.
+            frame = g.screen.image.convert("RGB")
+            inset = 48 if crib else 16
+            for y, color in [(13, (32, 72, 144)), (112 if crib else 128, (120, 32, 80))]:
+                band = frame.crop((inset, y, 160-inset, y+3))
+                assert band.getcolors() == [(band.width*3, color)], (rom, y, band.getcolors())
+            margin_phases.add(frame.crop((inset, 8, 160-inset, 13)).tobytes())
         if reveal:
             cards.check(g.screen.image, 72, 62 if crib else 40, 52, 'normal', 'reveal')
         if m[0xff4a] or not (m[0xff40] & 32):
@@ -54,6 +65,7 @@ def verify(game, directory, settings):
     assert entrance == sorted(entrance) and entrance[0] == 0 and entrance[-1] == 160
     assert exit_path == sorted(exit_path) and exit_path[-1] >= 159
     assert len(set(entrance)) >= 18 and len(set(exit_path)) >= 18
+    assert len(margin_phases) >= 8, (rom, len(margin_phases))
     assert exit_path.count(0) >= 60 and len(stripes) >= 8
     assert m[0xff4a] == (0 if crib else 32) and m[0xff43] == 0 and not m[0xff40] & 32
     print(rom, 'settings' if settings else 'direct', exit_path.count(0), 'full-screen frames')

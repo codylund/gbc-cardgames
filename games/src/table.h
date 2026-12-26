@@ -95,11 +95,20 @@ void seat(U pos,U id,U x,U y,U flip){
  set_sprite_prop(i,(id==2?1:0)|(flip?32:0));
  move_sprite(i,GRID_X(x+8,j),GRID_Y(y+16,j));
  }}
+// Three diminishing jolts. Move the board only after the card is stamped.
+void impact(void){
+ U d;
+ for(d=3;d;d--){
+ vsync();SCY_REG=d;
+ vsync();SCY_REG=0;
+ }
+}
 void roomBackground(void){
  if(!inRoom){
+ // Continue the floor beneath the screen during impact.
+ set_bkg_tiles(0,18,20,1,roomMap+300);set_bkg_attributes(0,18,20,1,roomMap+640);
  set_bkg_palette(1,1,goldInk);set_bkg_palette(6,1,lightInk);set_bkg_palette(4,1,timber);inRoom=1;
  }
- memset(map,32,360);memset(pal,0,360);
  memcpy(map,roomMap+300,20);memcpy(pal,roomMap+640,20);
  memcpy(map+20,roomMap,340);memcpy(pal+20,roomMap+340,340);
 }
@@ -174,8 +183,11 @@ U ct(U c,U i){if(c>=52)return 138+i;return i<2?96+2*rank(c)+i:120+4*suit(c)+i;}
 #define BACK_INK 3
 U cp(U c){return c>=26?BACK_INK:2;}
 #include "hand.h"
-const U lift[]={0,3,6,9,11,12,13,13,13,12,11,9,6,3,1,0};
-const U ease[]={1,3,7,13,21,32,45,59,74,88,100,110,118,124,127,128};
+const U confettiLift[]={0,3,6,9,11,12,13,13,13,12,11,9,6,3,1,0};
+// Cribbage's pegging curve, sampled once for every card path. Land on
+// frame 11, rebound along the path, then settle again on frame 15.
+const U lift[]={0,3,9,12,13,12,11,9,6,3,1,0,1,3,1,0};
+const U ease[]={1,3,13,32,59,88,100,110,118,124,127,128,127,124,127,128};
 
 // The face and back tiles (96..143) are already resident in VRAM.
 // Never rewrite a tile while the previous sprite can still be on screen.
@@ -242,8 +254,6 @@ void movingFace(U start,U c,U x){
  ENABLE_OAM_DMA;
  clearSlot(x);
 }
-// A quick snap down with a two-pixel rebound on pegging plays.
-const U snapFrames[]={0,1,3,5,7,9,10,11,12,13,14,15,14,13,14,15};
 void thinkStep(void);
 #endif
 void fly(U c,U sx,U sy,U dx,U dy){
@@ -260,10 +270,8 @@ void fly(U c,U sx,U sy,U dx,U dy){
 #endif
  tone(55);
  for(t=0;t<16;t+=fastCards?2:1){
-#ifdef EU
  positionFlight(sx,sy,dx,dy,t+fastCards);
-#else
- positionFlight(sx,sy,dx,dy,slideEnd?snapFrames[t+fastCards]:t+fastCards);
+#ifndef EU
  if(thinking)thinkStep();
 
  if(fastCards||t&1){
@@ -520,7 +528,7 @@ void finish(U won){
  for(i=0;i<20;i++){set_sprite_tile(i,0);set_sprite_prop(i,6);}
  for(t=0;t<110;t++){
  vsync();if(!(t%12))tone(48+t);
- for(i=0;i<20;i++)move_sprite(i,i*8+6+lift[(i+t/3)%16]/2,(t*2+i*37)%159);
+ for(i=0;i<20;i++)move_sprite(i,i*8+6+confettiLift[(i+t/3)%16]/2,(t*2+i*37)%159);
  }
  for(i=0;i<20;i++)hide_sprite(i);
  next();

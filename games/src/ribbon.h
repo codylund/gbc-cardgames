@@ -232,8 +232,9 @@ void resultBand(U team,U award){
  }
  delayf(24);
  for(t=0;t<16;t++){
- x=80+((team?44:-36)*(int)ease[t])/128;
- y=76-(54u*ease[t])/128;
+ static const U scoreEase[]={1,3,7,13,21,32,45,59,74,88,100,110,118,124,127,128};
+ x=80+((team?44:-36)*(int)scoreEase[t])/128;
+ y=76-(54u*scoreEase[t])/128;
  move_sprite(10,x,y);move_sprite(11,x+8,y);vsync();
  }
  hide_sprite(10);hide_sprite(11);

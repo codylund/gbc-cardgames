@@ -9,7 +9,7 @@ def versus(encode, duel=False):
     def put(x,y,t,p):
         ids[y*20+x]=t
         inks[y*20+x]=p
-    # Tile IDs 112..127 are only borrowed between the title and the deal.
+    # Tile IDs 112..125 are only borrowed between the title and the deal.
     vs=[[3]*32 for _ in range(16)]
     for i,rows in enumerate([['1100011','1100011','1100011','1100011','0110110','0110110','0011100'],
                              ['0111111','1100000','1100000','0111110','0000011','0000011','1111110']]):
@@ -26,9 +26,7 @@ def versus(encode, duel=False):
                   encode([[0 if x+y>=7 else 3 for x in range(8)] for y in range(8)]),
                   encode([[0 if x>y else 3 for x in range(8)] for y in range(8)]),
                   encode([[2 if y==3 or y==4 and x>=4 else 3 for x in range(8)] for y in range(8)]),
-                  encode([[2 if y==3 and x>=3 else 3 for x in range(8)] for y in range(8)]),
-                  encode([[1 if x in (3,4) and 1<=y<=6 or y in (3,4) and 1<=x<=6 else 0 for x in range(8)] for y in range(8)]),
-                  encode([[3,3,2,2,2,2,3,3] for _ in range(8)])])
+                  encode([[2 if y==3 and x>=3 else 3 for x in range(8)] for y in range(8)])])
     for x in range(20):
         for y,p in [(0,5),(7,5|64),(10,7),(17,7|64)]:put(x,y,121,p)
         put(x,8,120,5);put(x,9,120,7)
@@ -37,6 +35,12 @@ def versus(encode, duel=False):
         elif 2<=x<=6 or 13<=x<=17:
             for y in (8,9):
                 put(x,y,125 if x in (2,17) else 124,(5 if x<8 else 7)|(32 if x>8 else 0)|(64 if y==9 else 0))
+    # Tiles 88..95 follow the same moving pattern as 248..255 but end
+    # in three solid rows. The lower field already flips them vertically.
+    inset=6 if duel else 2
+    for row,team in [(1,5),(14 if duel else 16,7|96)]:
+        for x in range(inset,20-inset):
+            put(x,row,ids[20*row+x]-160,team)
     if duel:
         # A single portrait per side, framed by converging speed marks.
         for side,team in enumerate((5,7)):
@@ -70,6 +74,6 @@ def versus(encode, duel=False):
         for i in range(len(name)+1):
             left=ord(name[i-1]) if i else 32
             right=ord(name[i]) if i<len(name) else 32
-            put(x+i,y,164+len(tiles)-16,p)
+            put(x+i,y,164+len(tiles)-14,p)
             tiles.append(bytes(((font[16*left+j]<<4)&255)|(font[16*right+j]>>4) for j in range(16)))
     return bytes(ids+inks)+b''.join(tiles)

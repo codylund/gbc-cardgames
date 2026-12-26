@@ -12,13 +12,16 @@ const U slash[]={78,60,78,60,156,120,156,120,78,60,78,60,156,120,156,120};
 #else
 #define INTRO_BUFFER crIntro
 #define INTRO_DATA crIntroData
-#define STREAKS (intro+976)
+#define STREAKS (intro+944)
 #define INTRO_PAGE 0xda
-__at(0xda00) U strip[256];
+__at(0xda00) U strip[512];
 const palette_color_t enamel[]={F,D,G,W};
 #endif
+// The second page of the temporary strip supplies padded stripes for
+// the portrait and name edges. Both copies advance in the same VBlank.
 U streak(U t){
  VBK_REG=1;HDMA1_REG=INTRO_PAGE;HDMA2_REG=t;HDMA3_REG=15;HDMA4_REG=128;HDMA5_REG=7;VBK_REG=0;
+ HDMA1_REG=(U)(INTRO_PAGE+1u);HDMA2_REG=t;HDMA3_REG=0x15;HDMA4_REG=128;HDMA5_REG=7;
  return (t+16)&127;
 }
 void actionEdge(U d){
@@ -33,7 +36,7 @@ void matchup(void){
 #ifdef EU
  set_bkg_data(0,32,teamHeads);
  set_bkg_data(96,16,teamHeads+512);
- set_bkg_data(164,10,intro+976);
+ set_bkg_data(164,10,intro+944);
 #else
  // Keep background tiles 14..21 intact while the centered deck emerges.
  set_bkg_data(0,12,stageHeads);set_bkg_data(96,12,stageHeads+192);
@@ -43,11 +46,13 @@ void matchup(void){
  for(j=0;j<18;j++){
  set_sprite_tile(j,18);set_sprite_prop(j,7);move_sprite(j,0,16+8*j);
  }
- set_bkg_data(112,16,intro+720);
+ set_bkg_data(112,14,intro+720);
  set_win_tiles(0,0,20,18,intro);
  VBK_REG=1;set_win_tiles(0,0,20,18,intro+360);VBK_REG=0;
  for(i=0;i<128;i+=2)strip[i]=strip[i+1]=STREAKS[i];
  memcpy(strip+128,strip,128);
+ for(i=0;i<128;i++)strip[256u+i]=(i&15)<10?strip[i]:0;
+ memcpy(strip+384,strip+256,128);
  set_bkg_palette(5,1,blueSide);set_bkg_palette(7,1,redSide);
  set_bkg_palette(1,1,colors+4);
  for(i=0;i<20;i++){
@@ -91,5 +96,5 @@ void matchup(void){
  VBK_REG=1;set_win_tiles(0,0,20,18,intro);VBK_REG=0;
 #endif
  set_bkg_palette(1,1,goldInk);set_bkg_palette(5,1,colors+20);set_bkg_palette(7,1,colors+28);
- set_bkg_data(0,32,art);set_bkg_data(96,32,art+96u*16u);
+ set_bkg_data(0,32,art);set_bkg_data(88,40,art+88u*16u);
 }

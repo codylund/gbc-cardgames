@@ -113,8 +113,8 @@ for frame in range(1800):
             last=0xfe00+4*(read('slideEnd')-6)
             assert m[last+1]-8==corner+8-(104-x)//2,(width,x,m[last+1])
     if n==len(seen)+1 and n==width and read('shownTot')==read('total') and not m[0xfe00]:
-        # Wait for the new map and badge to latch together.
-        for _ in range(3):
+        # Let the badge latch and the six impact frames settle before comparing.
+        for _ in range(9):
             g.tick(1,True)
             if record:record.write(g.screen.image.tobytes('raw','RGBA'))
         check_row(n)

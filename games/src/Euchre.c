@@ -266,9 +266,10 @@ void deal(void){
  }
  size[dealer]=6;
  i=pick(dealer,1);
+ c=h[dealer][i];
  if(!dealer)table(99);
  removeCard(h[dealer],6,i);size[dealer]=5;
- if(!dealer)slide(h[0],5,i,HIDDEN_DISCARD,0,0);
+ if(!dealer)slide(h[0],5,i,c,9,DISCARD_Y);
  else sort(h[dealer],5);
  }
  p=advance(dealer);
@@ -282,7 +283,8 @@ void deal(void){
  removeCard(h[p],size[p],i);size[p]--;played[p]=c;
  if(!p)slide(h[0],size[0],i,c,px[p],py[p]);
  if(lead==4)lead=effective(c);
- if(power(c)>high){high=power(c);best=p;}
+ s=power(c);
+ if(s>high){high=s;best=p;impact();}
  p=advance(p);
  }
  p=best;wins[p&1]++;collectTrick(p);

@@ -55,8 +55,10 @@ void toggle(U sel){
  clearSlot(handX(6,sel));
  if(raised[sel])for(j=0;j<2;j++)put(handX(6,sel)+j,HAND_Y-1,32,0);
  loadFlight(h[0][sel]);
- for(t=0;t<=8;t++){
- moveFace(x,16+8*HAND_Y+(raised[sel]?t-8:-t));
+ for(t=0;t<16;t++){
+ static const U travel[]={0,1,2,3,4,5,5,6,6,7,7,8,7,7,7,8};
+ U offset=travel[t];
+ moveFace(x,16+8*HAND_Y+(raised[sel]?offset-8:-offset));
  if(!t)show();
  vsync();
  }
@@ -251,7 +253,7 @@ void pegging(void){
  owner[n]=p;
  v=peg(c);total+=val(c);stack[n++]=c;last=p;rest--;
  playview(9);show();
- if(v)award(p,v,total==31?"31!":total==15?(v==2?"Fifteen!":"15 combo"):n>1&&rank(stack[n-2])==rank(c)?(v==2?"Pair!":v==6?"Triplet":"Quads"):"Run!");else delayf(fastCards?8:15);
+ if(v){impact();award(p,v,total==31?"31!":total==15?(v==2?"Fifteen!":"15 combo"):n>1&&rank(stack[n-2])==rank(c)?(v==2?"Pair!":v==6?"Triplet":"Quads"):"Run!");}else delayf(fastCards?8:15);
  if(done()){collectCount();return;}
  if(total==31){collectCount();go=0;p^=1;}
  else if(!rest){award(p,1,"Last");collectCount();}

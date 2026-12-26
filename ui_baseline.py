@@ -27,6 +27,7 @@ class Game:
         self.gb.set_emulation_speed(0)
         self.mem = self.gb.memory
         self.frames = {}
+        self.scroll = []
         self.seeds = []
         self.event = None
         self.dealer = None
@@ -87,6 +88,8 @@ class Game:
 
     def tick(self, n=1):
         self.gb.tick(n, False)
+        if n == 1:
+            self.scroll.append(self.mem[0xff42])
 
     def until(self, predicate, label, limit=800):
         for _ in range(limit):
@@ -95,7 +98,18 @@ class Game:
                 return
         raise AssertionError((self.tag, label, self.event, self.row(), self.row(14)))
 
+    def check_impacts(self, count):
+        # Track actual SCY writes during this play, including quiet cards.
+        path = self.scroll
+        for _ in range(count):
+            while path and not path[0]:
+                path = path[1:]
+            assert path[:6] == [3, 0, 2, 0, 1, 0], (self.tag, path)
+            path = path[6:]
+        assert not any(path) and self.mem[0xff42] == 0, (self.tag, path)
+
     def press(self, button):
+        self.scroll.clear()
         self.event = None
         self.gb.button(button, 4)
 
@@ -388,6 +402,8 @@ def euchre(g, start):
     g.step()
     assert g.read("choices") == 3 and g.read("size") == 5
     check_hand(g, 3, 0)
+    # West leads with the left bower, north trails, east overtakes with the right.
+    g.check_impacts(2)
     g.snap("follow-suit")
     for p, x, y in [(1, 40, 62), (2, 72, 32), (3, 104, 62)]:
         g.cards.check(g.frames["follow-suit"], x, y, g.read("played", p), "normal", f"table-{p}")
@@ -410,6 +426,8 @@ def euchre(g, start):
             g.gb.tick(3, True)
             g.cards.check(g.gb.screen.image, 72, 64, g.read("played"), "normal", "south")
         g.wait("banner")
+        if trick < 2:
+            g.check_impacts(trick)  # South trails on the first trick and wins the next.
         assert headline(g) == who + " WINS TRICK"
         assert sum(g.values("taken", 4)) == trick and g.read("size") == 4 - trick
         g.cards.check(g.gb.screen.image, 96, 58, g.read("heldCard"), "normal", f"winner-{trick}")
@@ -476,6 +494,7 @@ def cribbage(g, start):
             ("Fifteen!", 15, 2, "fifteen"), ("You call go!", 27, 2, "go"),
             ("Pair!", 14, 5, "pair"), ("Last", 30, 6, "last")]:
         g.step("a", "dialog")
+        g.check_impacts(int(name in ("fifteen", "pair")))
         assert message in g.row() and g.read("total") == total
         assert g.values("score", 2) == [0, points]
         g.snap(name)
@@ -529,6 +548,7 @@ def cribbage(g, start):
     g.snap("only-legal")
     g.step("a", "dialog")
     assert "31!" in g.row() and g.values("score", 2) == [2, 0]
+    g.check_impacts(1)
     g.snap("thirty-one")
     g.step()
     assert g.read("total") == 10 and g.values("score", 2) == [2, 0]

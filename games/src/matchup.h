@@ -119,27 +119,34 @@ void celebrate(void){
  t++;
  }while(!(joypad()&(J_A|J_START)));
 }
+// The table badges include floor pixels. For the finale use plain
+// rounded ends and a lower rim on navy, mirrored for the right ends.
+const U plainRim[]={
+ 0,1,2,4,8,8,8,8, 8,8,8,8,8,8,8,8,
+ 4,3,0,0,0,0,0,0, 0,255,0,0,0,0,0,0
+};
 void finish(U won){
- U i;
  U *half=intro+(won?0:200);
- clear();roomBackground();
- // Continue the timber behind the score badges without an empty chair.
- memcpy(map+28,map+24,4);memcpy(map+48,map+44,4);
+ clear();
+ set_bkg_palette(6,1,lightInk);
+ set_1bpp_colors(1,0);set_bkg_1bpp_data(144,4,plainRim);
+ memset(pal,6,300);
  scoreBadge(0);scoreBadge(1);
  teamArt();
- for(i=3;i<15;i++)bar(i,"");
  center(4,won?"* WIN! *":"* DEFEAT *",6);
  memcpy(map+120,half,160);memcpy(pal+120,half+360,160);
 #ifndef EU
  // The lower matchup portrait starts one row higher. Use the same
  // baseline for either winner and leave a full row for the stars.
  if(!won){
- memcpy(map+160,half+20,60);memcpy(pal+160,half+380,60);
- memcpy(map+140,half+100,20);memcpy(pal+140,half+460,20);
+ memcpy(map+160,intro+220,60);memcpy(pal+160,intro+580,60);
+ memcpy(map+140,intro+300,20);memcpy(pal+140,intro+660,20);
  }
  center(11,score[won]<=90?" SKUNK! ":" *  *  *  * ",won?5:7);
 #endif
- actionStrip();cap(6,0);label(9,16,"AGAIN",6);
+ // The stripes occupy tiles 88..95. Use ~ (126) for the Y in PLAY AGAIN.
+ set_bkg_data(126,1,art+16u*'Y');
+ actionStrip();cap(4,0);label(6,16,"PLA~ AGAIN",6);
  vsync();streak(0);show();
  set_sprite_data(0,1,paperBits);
  tone(won?230:100);celebrate();

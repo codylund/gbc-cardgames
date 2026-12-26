@@ -22,7 +22,7 @@ Your hand stays centered over the near rail, above the messages. Dimmed cards ca
 Use Left and Right to cycle through the legal cards.
 
 At match end, the winning side appears between the score badges and
-the replay prompt. Press A or Start to return to the title at any time
+the PLAY AGAIN prompt. Press A or Start to return to the title at any time
 during the celebration.
 
 EUCHRE

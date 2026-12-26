@@ -267,17 +267,24 @@ def finish_match(g):
         g.step("a", "final")
         winner = g.read("score") > g.read("score", 1)
         assert ("WIN!" if winner else "DEFEAT") in g.row(4), g.row(4)
-        assert "AGAIN" in g.row()
+        # Y is mirrored at tile 126 while the stripes use the font slot.
+        assert g.row()[6:16].replace("~", "Y") == "PLAY AGAIN", g.row()
+        assert bytes(g.mem[0, 0x97e0:0x97f0]) == bytes(g.mem[0, g.sym["art"]+89*16:g.sym["art"]+90*16])
         if g.name == "Cribbage":
             assert ("SKUNK" in g.row(11)) == (min(g.values("score", 2)) <= 90)
         g.snap("victory" if winner else "defeat")
+        frame = g.frames["victory" if winner else "defeat"]
+        assert frame.crop((64, 0, 96, 24)).getcolors() == [(32*24, NAVY)]
+        # The rim tiles must not reintroduce floorboards at the corners.
+        assert all(frame.getpixel((x, y)) == NAVY
+                   for x in (0, 1, 158, 159) for y in range(24))
         # Check both the animation and its clear central lane. OAM X
         # includes the eight-pixel hardware offset.
         assert all(x < 32 or x > 136 for x in g.mem[0xfe01:0xfe60:4])
         particles = list(g.mem[0xfe00:0xfe60:4])
         g.tick(30)
         assert all(g.mem[0xfe00+4*i] != y for i, y in enumerate(particles))
-        assert "AGAIN" in g.row()
+        assert g.row()[6:16].replace("~", "Y") == "PLAY AGAIN"
 
 
 def replay(g):

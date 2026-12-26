@@ -174,9 +174,14 @@ void marker(U x,U y){
 }
 #define PLAQUE ((U)(128u+ROOM_TILES+EDGE_TILES))
 void scoreColumn(U x,U id,U color){
- put(x,0,PLAQUE+id,color);put(x,1,PLAQUE+id+1,color);
- if(color==14)put(x,2,(U)(PLAQUE+(SCORE_TILES-2u)),12);
- else put(x,2,(U)(PLAQUE+(SCORE_TILES-1u)),(x==19||(x>0&&x<10))?44:12);
+ U trim=PLAQUE+SCORE_TILES-2,ink=12;
+ id+=PLAQUE;
+ if(!inRoom){trim=147;ink=6;}
+ if(color==12){
+ if(x==19||(x>0&&x<10))ink+=32;
+ if(inRoom)trim++;else{trim--;id=144;color=ink;}
+ }
+ put(x,0,id,color);put(x,1,id+1,color);put(x,2,trim,ink);
 }
 void scoreBadge(U p){
  U n=score[p],i,j,x;

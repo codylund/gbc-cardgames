@@ -89,11 +89,19 @@ def verify(game):
     g.stop(False)
     if not crib:
         played=[path for path in plays if path and path[0][1]>=95]
+        discards=[path for path in played if path[-1]==(72,120)]
+        assert discards,plays
+        for path in discards:
+            ys=[y for x,y in path]
+            assert min(ys[ys.index(120):])==116 and max(ys)==120,path
+        played=[path for path in played if path not in discards]
         assert len(played)>=4,plays
         for path in played:
             assert path[-1]==(72,64),path
             ys=[y for x,y in path]
-            assert ys==sorted(ys,reverse=True),path
+            land=ys.index(64)
+            assert ys[:land]==sorted(ys[:land],reverse=True),path
+            assert set(ys[land:])=={64,65},path
     assert flights>50,(game,folder,flights)
     assert seen==({1,2,3,4,6} if crib else set(range(1,7))),(game,seen)
     assert len(slides)>=(3 if crib else 6),len(slides)

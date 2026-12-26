@@ -24,7 +24,9 @@ def animate(up):
   assert border()==frame, "discard dialog frame changed"
   assert 'DISCARD 2' in line() or 'CONFIRM' in line(),repr(line())
   if m[0xfe00]:ys.append(m[0xfe00])
- assert set(range(104,113))<=set(ys) and sorted(ys,reverse=up)==ys,ys
+ travel=[112-y if up else y-104 for y in ys]
+ assert set(travel)==set(range(9)) and travel[-1]==8,ys
+ assert 7 in travel[travel.index(8):],ys
 def capture(tag):
  g.tick(1,True)
  g.screen.image.resize((480,432),0).save('/tmp/check'+tag+'.png')

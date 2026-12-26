@@ -278,13 +278,13 @@ void deal(void){
  for(j=0;j<(out<4?3:4);j++){
  i=pick(p,0);c=h[p][i];
  table(99);
+ if(lead==4)lead=effective(c);
+ s=power(c);
+ if(s>high){high=s;best=p;slam=1;}
  if(p&1)prepareSide(px[p],c);
  if(p)fly(c,fx[p],fy[p],px[p],py[p]);
  removeCard(h[p],size[p],i);size[p]--;played[p]=c;
  if(!p)slide(h[0],size[0],i,c,px[p],py[p]);
- if(lead==4)lead=effective(c);
- s=power(c);
- if(s>high){high=s;best=p;impact();}
  p=advance(p);
  }
  p=best;wins[p&1]++;collectTrick(p);
@@ -298,7 +298,7 @@ void main(void){
  U k,i;
  init();goal=10;stick=0;
  for(;;){
- if(title("EUCHRE")&J_B){
+ if(title()&J_B){
  for(;;){
  settingsScreen();
  option(0,"FIRST TO",goal==10?"10":goal==5?"5":"7");

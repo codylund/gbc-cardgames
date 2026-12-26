@@ -60,6 +60,13 @@ t+=list(tiles(card('B')))
 # The final 5 pixels of a held card cover the top 5 pixels of the rail.
 # Its lower trim stays continuous. Reuse unused punctuation tiles.
 rail=[3,2,0,1,1,3,1,1]
+# Unused <, = and > glyph slots hold the left dust plume. Mirror for the right.
+for i,rows in enumerate([
+ ['00000000','00000000','00000000','00011000','00122100','01122211','01111111','00003333'],
+ ['00000000','00100000','00000000','00011000','00122100','01122101','00111000','00000000'],
+ ['01000000','00000000','00000110','00000000','00110000','00100000','00000001','00000000'],
+]):
+ t[60+i]=next(tiles([list(map(int,row)) for row in rows]))
 t[35]=next(tiles([[v]*8 for v in rail]))
 # The highlighted and disabled tiles share a palette with one wood shade.
 for mode,ink in enumerate((0,2,0)):
@@ -238,6 +245,10 @@ def peg_edges():
  return out+[list(tiles(edge))[2],blank[1],blank[3]]
 cribTiles=t[:144]+peg_edges()+t[164:252]
 assert len(cribTiles)==252
+# Align the Euchre plumes to the top of the felt row. Move the
+# trailing flecks outward as the cloud breaks up.
+for i in range(3):
+ t[60+i]=[((b << i) & 255) for b in t[60+i][6-2*i:]]+[0]*(6-2*i)
 # After the BACK and AGAIN keycaps, slots 14..31 are free for Cribbage.
 # Center the face on y=72, with its one-pixel shadow just below it.
 cribTiles[14:22]=list(tiles(grid(16,6)+card('B')+grid(16,2)))

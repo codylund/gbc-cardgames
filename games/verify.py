@@ -28,7 +28,7 @@ for button in ('a','start'):
  step(button,270)
  assert 'START GAME' not in line(14)
  if name=='Euchre':assert get('size')==5 and get('goal')==10
- else:assert 'deal' in line(16) or 'Tie!' in line(16)
+ else:assert 'DEAL' in line(16) or 'TIE!' in line(16)
  snap('direct')
 saved.seek(0);g.load_state(saved)
 step('b',58)
@@ -52,19 +52,11 @@ step('up');assert get('menuRow')==5
 snap('start')
 step('a',240)
 snap('deal')
-if name=='Euchre':
- if chr(22) in line(16):
-  step('b',25);assert 'Solo?' in line(16)
-  snap('solo')
-  step('b');assert chr(22) in line(16)
-  step('left');step('right');step('a');assert 'Solo?' in line(16)
-  step('a',70);assert get('out')==2
-  snap('bid')
-else:
+if name=='Cribbage':
  step('a',410);snap('discard')
 old=None
 seen=set()
-for i in range(2200):
+for i in range(6000):
  scores=(get('score'),get('score',1))
  if old!=scores:print(i,scores,flush=True);old=scores
  if 'FINAL' in line(1):
@@ -86,6 +78,7 @@ for i in range(2200):
  if 'Trick' in line(16) and 'trick' not in seen:
   g.tick(50,False);snap('trick');seen.add('trick')
  if name=='Cribbage' and 'DISCARD 2' in line(16):
+  g.tick(12,False)
   step('a',32);step('right',22);step('a',32)
   assert 'CONFIRM' in line(16)
   snap('confirm')

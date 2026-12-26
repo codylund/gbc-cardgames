@@ -93,7 +93,7 @@ record = open('/tmp/overlap.raw','wb') if 'record' in sys.argv else None
 seen=set()
 motion={6:set(),7:set(),8:set()}
 landed=False
-for frame in range(1800):
+for frame in range(3200):
     if frame%36==0:g.button('a',4)
     g.tick(1,record is not None or len(seen)>=5)
     if record:record.write(g.screen.image.tobytes('raw','RGBA'))

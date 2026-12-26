@@ -40,6 +40,9 @@ def verify(game, directory, settings):
             margin_phases.add(frame.crop((inset, 8, 160-inset, 13)).tobytes())
         if reveal:
             cards.check(g.screen.image, 72, 62 if crib else 40, 52, 'normal', 'reveal')
+        # The next message reuses the window. Check release at the end of the wipe.
+        if exit_path and exit_path[-1] >= 159 and not m[0xff40] & 32:
+            break
         if m[0xff4a] or not (m[0xff40] & 32):
             continue
         x = m[0xff4b] - 7

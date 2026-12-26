@@ -16,7 +16,7 @@ The original references came from the cartridges built before the CPU and hand r
 | Area | What would fail the suite |
 | --- | --- |
 | Both games | Missing action sweep or incorrect opening portraits, changed titles, settings, help, frame choices, score badges, card colors, final results or inability to start another match |
-| Euchre bidding | Missing matchup or pass notice, wrong solo confirmation, original suit offered in round two, broken redeal or forced dealer, incorrect pickup, active seat during a partner's solo |
+| Euchre bidding | Missing matchup or pass notice, incorrect five-second solo threshold, missing A dismissal, original suit offered in round two, broken redeal or forced dealer, incorrect pickup, active seat during a partner's solo |
 | Euchre play | Selection of a dimmed card, incorrect trick winner, premature banner dismissal, wrong team award or final score |
 | Cribbage table | Off-center deck, missing discard frame, a tie that fails to recut, exposed opponent cards, discard edit or confirmation errors, illegal peg selection, duplicate Go, wrong 15, pair, last card, 31 or heels award |
 | Cribbage review | Off-center crib badge, missing spotlight, wrong portrait or starter, misplaced arrows or dots, incorrect summary or score, repeated points on review, incorrect next dealer |

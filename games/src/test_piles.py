@@ -14,7 +14,7 @@ def press(k,n=24):
  g.button(k,4);g.tick(n,False)
 def border():
  return tuple(m[b,0x9800+32*y+x] for b in (0,1) for y in (15,16,17)
-              for x in range(20) if y!=16 or x<5 or x>13)
+              for x in range(20) if y!=16 or x<6 or x>14)
 def animate(up):
  frame=border()
  ys=[]
@@ -44,7 +44,7 @@ for a,b in itertools.combinations(range(6),2):
  press('b');animate(False)
  assert read('raised',6)==[int(i==a) for i in range(6)]
  animate(True);press('up');press('down')
- assert 'CONFIRM' in line() and m[0x9a05]==6
+ assert 'CONFIRM' in line() and m[0x9a06]==220
  g.button('a',4)
  shifted=[i for i in range(6) if i<a or i>b]
  frames=[]
@@ -77,7 +77,7 @@ landed=[]
 for i in range(1800):
  if i%23==0:g.button('a',4)
  g.tick(1,False)
- assert 'GO' not in line()
+ assert line().strip() != 'GO'
  if len(counts)>len(landed) and m[0xfe02]==94:
   batch=counts[len(landed):]
   if all((m[0xfe01+8*j],m[0xfe00+8*j])==((60,52) if p else (124,108)) for j,p in enumerate(batch)):

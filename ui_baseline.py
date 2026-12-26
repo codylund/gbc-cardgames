@@ -34,12 +34,12 @@ class Game:
         self.cut_seed = 1
         self.hook("shuffle", self.shuffle)
         self.hook("key", lambda: self.signal("key"))
+        self.hook("dialog", lambda: self.signal("dialog"))
         if name == "Euchre":
             self.hook("deal", self.set_dealer)
             self.hook("confirmB", lambda: self.signal("banner"))
         else:
             self.hook("discardP", lambda: self.seed(self.cut_seed))
-            self.hook("dialog", lambda: self.signal("dialog"))
             self.hook("twinkle", self.spotlight)
 
     def hook(self, name, callback):
@@ -151,15 +151,20 @@ class Game:
 
     def wait(self, expected=None):
         self.until(lambda: self.event is not None, expected)
+        while self.name == 'Euchre' and expected != 'dialog' and self.event == 'dialog':
+            self.until(lambda: self.row()[18] == chr(220), 'pass caret')
+            self.tick(4)
+            self.press('a')
+            self.until(lambda: self.event is not None, expected)
         if expected:
             assert self.event == expected, (expected, self.event, self.row())
         if self.event == "dialog":
-            self.until(lambda: self.row()[17] == chr(7), "dialog caret", 120)
+            self.until(lambda: self.row()[18] == chr(220), "dialog caret", 120)
         elif self.event == "banner":
             self.until(lambda: self.mem[0xfe30] == 94 and self.mem[0xfe32] == 18, "banner caret", 35)
         else:
             self.tick(10)
-        self.gb.tick(2, True)
+        self.gb.tick(5, True)
         return self.event
 
     def step(self, button="a", expected="key"):
@@ -242,7 +247,7 @@ def replay(g):
     g.snap("final")
     g.step()
     assert g.frames["title"].tobytes() == g.gb.screen.image.convert("RGB").tobytes()
-    g.step("start", "key" if g.name == "Euchre" else "dialog")
+    g.step("start", None)
     assert g.values("score", 2) == [0, 0]
 
 
@@ -271,15 +276,10 @@ def check_hand(g, mask, selected):
 
 
 def check_dealer_prompt(g):
-    # A 64px dialog centered on the felt, with one tile clear above the hand.
     frame = g.gb.screen.image.convert("RGB")
-    assert g.read("size") == 6 and "DISCARD" not in g.row(16)
-    for row, tile in [(9, 14), (10, 22)]:
-        assert list(map(ord, g.row(row)[6:14])) == list(range(tile, tile+8))
-    assert all(frame.getpixel((x, 80)) == NAVY for x in (48, 50, 109, 111))
-    assert all(frame.getpixel((x, 75)) == (248, 240, 208) for x in range(52, 108))
-    assert frame.crop((48, 88, 112, 96)).getcolors() == [(512, (16, 96, 96))]
-    return frame.crop((48, 72, 112, 88)).tobytes()
+    assert g.read("size") == 6 and "DISCARD" in g.row()
+    assert frame.crop((48, 72, 112, 96)).getcolors() == [(1536, (16, 96, 96))]
+    return frame.crop((0, 120, 160, 144)).tobytes()
 
 
 def check_discard(g, label, selected):
@@ -347,35 +347,52 @@ def euchre(g, start):
     # Deal 28 lets every CPU pass both rounds, so we can replay each bidding path.
     g.dealer, g.seeds = 0, [28]
     opening(g)
-    g.until(lambda: "ETHAN" in g.row() and "PASSES" in g.row(), "pass dialog")
-    g.gb.tick(3, True)
+    rise, reaction = [], []
+    for frame in range(700):
+        g.tick()
+        if g.mem[0xfe02] == 69 and g.mem[0xfe00]:
+            reaction.append(tuple(g.mem[0xfe00:0xfe02]))
+        if g.mem[0xff40]&32 and g.mem[0xff4a] >= 120:
+            rise.append(g.mem[0xff4a])
+        if "ETHAN PASSES" in g.row():
+            break
+    assert len(set(reaction)) >= 4 and all(x == 20 for y, x in reaction)
+    assert len(set(rise)) >= 9 and rise == sorted(rise,reverse=True)
+    g.gb.tick(8, True)
     g.snap("pass")
+    early = g.save()
+    g.press("a")
+    g.tick(160)
+    assert "ETHAN PASSES" in g.row()
+    g.until(lambda: "KRIS PASSES" in g.row(), "queued dismissal", 110)
+    g.restore(early)
+    g.press("b")
+    g.tick(220)
+    assert "ETHAN PASSES" in g.row()
+    g.press("a")
     g.wait("key")
     assert g.read("up") == 8 and g.read("dealer") == 0
     g.snap("bid")
     check_hand(g, 31, None)
     g.cards.check(g.frames["bid"], 72, 40, g.read("up"), "normal", "upcard")
     bid = g.save()
-    g.step("b")
-    assert "Solo?" in g.row()
-    g.snap("solo-confirm")
-    g.step("right")
-    g.step()
-    assert g.read("out") == 4 and chr(22) in g.row()
-    g.step("b")
-    g.step("b")
-    assert "Solo?" not in g.row()
-    g.step("b")
-    g.step("a", "banner")
+    g.event = None
+    g.gb.button("a",310)
+    g.tick(182)
+    g.gb.tick(3, True)
+    assert "SOLO 3/5S" in g.row() and g.read("out") == 4
+    g.snap("solo-hold")
+    g.tick(109)
+    assert g.read("out") == 4
+    g.wait("banner")
     assert g.read("out") == 2 and headline(g) == "RED ORDERS UP SOLO"
     g.snap("solo-call")
     g.restore(bid)
-    g.step()
+    g.step("b")
     assert "CALL" in g.row() and g.read("secondBi")
     g.snap("round-two")
-    g.step("right")
     g.step()
-    assert "Trump?" in g.row() and [ord(g.row()[i]) for i in (10, 13, 16)] == [93, 94, 95]
+    assert "TRUMP" in g.row() and [ord(g.row()[i]) for i in (10, 13, 16)] == [93, 94, 95]
     g.snap("suit-picker")
     g.step("b")
     g.step()
@@ -385,11 +402,12 @@ def euchre(g, start):
     g.snap("second-call")
     check_badges(g.frames["second-call"], g.read("tr"))
     g.restore(bid)
-    g.step()
-    g.press("a")
-    g.until(lambda: "ALL PASSED" in g.row(), "passed out")
-    g.gb.tick(3, True)
+    g.step("b")
+    for _ in range(2):
+        g.step("b" if not _ else "a","dialog")
+    assert "ALL PASSED" in g.row()
     g.snap("all-pass")
+    g.press("a")
     g.until(lambda: g.read("dealer") == 1, "dealer rotation")
     assert g.values("score", 2) == [0, 0]
     g.restore(start)
@@ -398,12 +416,14 @@ def euchre(g, start):
         g.step(button)
     g.dealer, g.seeds = 0, [28]
     g.step()
-    g.step()
-    assert "CALL" in g.row() and chr(19) not in g.row() and g.row()[7] == chr(6)
+    g.step("b")
+    assert "CALL" in g.row() and chr(228) not in g.row()
     g.snap("stick-dealer")
-    g.step("left")
-    g.step("left")
-    assert g.row()[7] == chr(6)
+    g.press("b")
+    g.tick(50)
+    assert "CALL" in g.row() and g.read("maker") == 4
+    g.step()
+    assert "TRUMP" in g.row()
     # A partner calling alone leaves the user to discard, then spectate.
     g.restore(start)
     g.dealer, g.seeds = 0, [84]
@@ -418,7 +438,6 @@ def euchre(g, start):
     # Start the five-trick fixture at match point.
     g.restore(bid)
     g.mem[g.sym["score"]] = 9
-    g.step("right")
     g.step("a", "banner")
     assert headline(g) == "RED ORDERS UP"
     g.snap("order-up")
@@ -494,10 +513,10 @@ def cribbage(g, start):
     g.seeds = [4, 1, 2, 2]
     opening(g)
     g.wait("dialog")
-    assert "Tie! Cut again." in g.row()
+    assert "TIE! CUT AGAIN." in g.row()
     g.snap("low-cut-tie")
     g.step("a", "dialog")
-    assert "CPU deals." in g.row()
+    assert "CPU DEALS." in g.row()
     g.snap("low-cut")
     cut = g.save()
     g.step()
@@ -519,7 +538,7 @@ def cribbage(g, start):
     g.step()
     g.step("up")
     g.step("down")
-    assert g.row()[5] == chr(6)
+    assert g.row()[6] == chr(220)
     confirm = g.save()
     g.step()
     assert g.read("starter") == 22 and g.read("cribDown")
@@ -531,7 +550,7 @@ def cribbage(g, start):
             ("Pair!", 14, 5, "pair"), ("Last", 30, 6, "last")]:
         g.step("a", "dialog")
         g.check_impacts(int(name in ("fifteen", "pair")))
-        assert message in g.row() and g.read("total") == total
+        assert message.upper() in g.row() and g.read("total") == total
         assert g.values("score", 2) == [0, points]
         g.snap(name)
         if name == "last":
@@ -575,7 +594,7 @@ def cribbage(g, start):
         g.step(button)
     assert g.read("total") == 18
     g.step("a", "dialog")
-    assert "CPU calls go!" in g.row() and g.read("total") == 28
+    assert "CPU CALLS GO!" in g.row() and g.read("total") == 28
     g.snap("cpu-go")
     g.step()
     check_hand(g, 1, 0)
@@ -599,7 +618,7 @@ def cribbage(g, start):
     assert "SKUNK" in g.row(13)
     g.seeds = [2]
     replay(g)
-    assert "You deal." in g.row()
+    assert "YOU DEAL." in g.row()
 
 
 def main():

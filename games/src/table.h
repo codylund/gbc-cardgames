@@ -46,6 +46,7 @@ void tone(U n){
 void clear(void){
  U i;
  if(inRoom){
+ set_bkg_palette(0,1,colors);
  for(i=6;i<40;i++)hide_sprite(i);
  set_bkg_palette(1,1,colors+4);set_bkg_palette(6,1,colors+24);set_bkg_palette(4,1,colors+16);inRoom=0;
  }
@@ -387,7 +388,7 @@ __at (0xD300) U speedLines[384];
 U phase;
 void scrollLines(void){
  U bank;
- if(!(LCDC_REG&LCDCF_WINON))return;
+ if(WY_REG||!(LCDC_REG&LCDCF_WINON))return;
  bank=VBK_REG;VBK_REG=1;
  HDMA1_REG=0xd3;HDMA2_REG=phase;
  HDMA3_REG=14;HDMA4_REG=128;HDMA5_REG=11;
@@ -398,14 +399,14 @@ void scrollLines(void){
 void init(void){
  DISPLAY_OFF;LCDC_REG=0x03;set_bkg_data(0,243,art);VBK_REG=1;
 #ifdef EU
- gb_decompress(windowArt,(U*)panels);set_bkg_data(0,128,(U*)panels);
+ gb_decompress(windowArt,(U*)panels);set_1bpp_colors(1,2);set_bkg_1bpp_data(0,128,(U*)panels);
  gb_decompress(euBootData,euBoot);gb_decompress(euTrimData,euTrim);
 #else
  gb_decompress(windowArt,boot);
  set_1bpp_colors(1,2);set_bkg_1bpp_data(0,128,boot);
  gb_decompress(feltData,felt);gb_decompress(bootData,boot);
 #endif
- set_bkg_data(128,ROOM_TILES,roomTiles);set_bkg_data((U)(128u+ROOM_TILES),EDGE_TILES,edgeArt);VBK_REG=0;
+ set_bkg_data(128,ROOM_TILES,roomTiles);VBK_REG=0;
  // Signed background tiles 96..127 live above the sprite range. Mirror
  // them once for sprites. Tiles 128..143 already share both ranges.
  set_sprite_data(94,2,littleBack);set_sprite_data(96,32,art+96u*16u);
@@ -449,17 +450,17 @@ void keycap(U x,U y,U b,const char*text){
 #define INK 11
 void panel(U top,U bottom){
  U x,y,t,left=top==15?1:0,right=19-left;
- const U*edge=edgeIds+38u*frameType;
+
  for(y=top;y<=bottom;y++){
  for(x=left;x<=right;x++){
  t=32;
  if(y==top)t=x==left?0:x==right?2:1;
  else if(y==bottom)t=x==left?4:x==right?5:1;
  else if(x==left||x==right)t=3;
- if(inRoom&&t<6)put(x,y,*edge++,12);else put(x,y,t,PAPER);
+ put(x,y,t,PAPER);
  }}
 }
-#define BOX() panel(15,17)
+#include "strip.h"
 void cursor(U x,U y){put(x,y,6,INK);}
 U menuRow;
 void option(U row,const char*name,const char*value){
@@ -476,35 +477,10 @@ void settingsScreen(void){
  label(2,14,"START GAME",PAPER);
  cursor(1,4+2*menuRow);
 }
-#ifndef EU
-void dialog(const char*a,const char*b){
- U line,x=2,k,prev,skip=0,t=0,arrow=16;
- const char*msg;
- BOX();show();prev=joypad();
- for(line=0;line<2;line++){
- msg=line?b:a;
- if(line&&*msg)x++;
- for(;*msg&&x<17;x++){
- put(x,16,*msg++,PAPER);
- if(!skip){
- show();delayf(1+textRate);k=joypad();
- if((k&J_A)&&!(prev&J_A))skip=1;
- prev=k;
- }
- }}
- put(17,arrow,7,INK);show();
- while(joypad()&J_A)vsync();
- while(!(joypad()&J_A)){
- vsync();if(++t==24){put(17,arrow,32,PAPER);show();}
- if(t==36){put(17,arrow,7,INK);show();t=0;}
- }
- tone(210);while(joypad()&J_A)vsync();
-}
-#endif
 void howToPlay(void){
  clear();bar(0,"HOW TO PLAY");
 #ifdef EU
- center(2,"RED + KRIS",1);center(4,"ORDER THE UP CARD",0);center(5,"OR PASS. ROUND TWO",0);center(6,"PICK A NEW SUIT.",0);
+ center(2,"RED + KRIS",1);center(4,"A ORDER UP  B PASS",0);center(5,"HOLD A 5S FOR SOLO",0);center(6,"THEN CALL NEW SUIT",0);
  center(8,"TRUMP JACK IS HIGH",1);center(9,"SAME COLOR JACK IS",0);center(10,"NEXT AND IS TRUMP.",0);
  center(12,"FOLLOW IF YOU CAN.",0);center(13,"TAKE 3 OF 5 TRICKS",0);center(14,"OR LOSE 2 POINTS.",0);
 #else
@@ -529,11 +505,10 @@ U menuInput(void){
 #else
  set_bkg_1bpp_data(0,6,borders+48u*frameType);
 #endif
- set_bkg_data((U)(128u+ROOM_TILES),EDGE_TILES,edgeArt+(16u*EDGE_TILES)*frameType);VBK_REG=0;
+ VBK_REG=0;
  }}
  return k;
 }
-const palette_color_t buttonInk[]={W,RGB(29,20,12),RGB(30,9,10),D};
 U title(void){
  U i,k;
 #ifdef EU
@@ -543,11 +518,10 @@ U title(void){
 #endif
  clear();set_bkg_data(144,36,art+144u*16u);
  set_bkg_data(243,9,art+243u*16u);roomBackground();
- set_bkg_palette(1,1,colors+4);set_bkg_palette(6,1,buttonInk);
+ set_bkg_palette(1,1,colors+4);
  for(i=0;i<w*2;i++)put(10-w/2+i%w,6+i/w,first+i,1);
  for(i=0;i<5;i++)fly((i%4)*13+(i==2?0:10+i%3),9,9,5+2*i,9);
- for(i=0;i<18;i++)put(2+i%6,15+i/6,i<8?188+i:197+i,i%6<2?6:4);
- for(i=0;i<27;i++)put(9+i%9,15+i/9,i<18?215+i:225+i,i%9<2?6:4);
+ show();actionStrip();cap(1,0);label(3,16,"START",6);cap(9,1);label(11,16,"SETTINGS",6);rise();
  do{k=key();}while(!(k&(J_A|J_B|J_START)));
  score[0]=score[1]=0;dealer=rnd(2);menuRow=0;
  gatherFan(5,9,9,9);

@@ -32,54 +32,53 @@ void table(U sel){
 
  hand(h[0],size[0],sel,sel<size[0]?choices:255);
 }
-void bidBoard(void){
- interior(4);seatScores();
- if(!secondBid)card(9,5,up);
- hand(h[0],5,99,255);BOX();
-}
+const palette_color_t accent[]={D,G,W,D};
 U humanBid(U round,U forced){
- U k,sel=forced?1:0,s,i,v,solo,yes;
+ U k,s=suit(up),i,v=0,holding;
+ unsigned start,elapsed;
  for(;;){
- bidBoard();
- if(!forced)for(i=0;i<3;i++)put(3+i,16,19+i,PAPER);
- if(round)label(8,16,"CALL",PAPER);
- else for(i=0;i<6;i++)put(7+i,16,22+i,PAPER);
- for(i=0;i<3;i++)put(15+i,16,28+i,PAPER);
- cursor(sel==2?14:sel?(round?7:6):2,16);
+ table(99);show();actionStrip();set_bkg_palette(1,1,accent);
+ if(!forced){
+ cap(1,1);for(i=0;i<3;i++)put(3+i,16,228+i,6);
+ }
+ cap(7,0);
+ if(round)label(9,16,"CALL",6);
+ else for(i=0;i<6;i++)put(9+i,16,14+i,6);
+ for(i=0;i<6;i++){
+ if(!round||i<4)put(9+i,17,219,1);
+ put(16+i%3,15+i/3,222+i,i<3?1:6);
+ }
+ rise();
+ do{k=key();}while(!(k&(forced?J_A:J_A|J_B)));
+ if(k&J_A){
+ holding=0;start=sys_time;
+ while(joypad()&J_A){
+ vsync();elapsed=sys_time-start;
+ if(elapsed>=299){put(12,16,53,1);put(14,17,219,1);show();out=2;break;}
+ if(elapsed>=12&&!holding){
+ holding=1;actionStrip();cap(4,0);label(7,16,"SOLO",6);label(12,16,"0/5S",1);show();
+ }
+ if(elapsed>=12){
+ if(!(elapsed%60))put(12,16,48+elapsed/60,1);
+ if(!(elapsed%30))put(4+elapsed/30,17,219,1);
+ show();
+ }
+ }
+ }else s=4;
+ table(99);show();set_bkg_palette(1,1,goldInk);
+ if(s==4||!round)return s;
+ do{
+ actionStrip();label(2,16,"TRUMP",6);
+ for(i=0;i<3;i++)put(10+3*i,16,suitIcon[i+(i>=suit(up))],6);
+ put(9+3*v,16,220,6);
+ if(k&J_A)rise();
  k=key();
- if(k&J_B)sel=2;
- else if(!(k&J_A)){
- if(k&(J_LEFT|J_RIGHT))sel=forced?3-sel:move(sel,3,k);
- if(k&(J_UP|J_DOWN))sel=sel==1?(forced?2:0):1;
- continue;
- }
- if(!sel)return 4;
- solo=sel==2;s=suit(up);
- if(round){
- v=0;
- for(;;){
- bidBoard();label(2,16,"Trump?",PAPER);
- for(i=0;i<3;i++){
- s=i+(i>=suit(up));put(10+3*i,16,suitIcon[s],PAPER);
- }
- cursor(9+3*v,16);k=key();
- if(k&(J_A|J_B))break;
+ if(k&J_A)return v+(v>=suit(up));
  v=move(v,3,k);
+ }while(!(k&J_B));
+ out=4;
  }
- if(k&J_B)continue;
- s=v+(v>=suit(up));
- }
- if(!solo)return s;
- yes=1;
- for(;;){
- bidBoard();label(2,16,"Solo?",PAPER);put(8,16,suitIcon[s],INK);
- label(10,16,"YES",PAPER);label(15,16,"NO",PAPER);
- cursor(yes?9:14,16);k=key();
- if(k&J_B)break;
- if(k&J_A){if(yes){out=2;return s;}break;}
- if(k&15)yes=!yes;
- }
- }}
+}
 #include "euchre_cpu.h"
 U bid(U p,U round){
  U forced=round&&stick&&p==dealer;
@@ -88,16 +87,20 @@ U bid(U p,U round){
 const U turns[]={1,2,3,1, 2,2,3,0, 1,3,3,0, 1,2,0,0, 1,2,3,0};
 U advance(U p){return turns[out*4+p];}
 U pick(U p,U discard){
- U i,k,j;
+ U i,k,j=0;
  choices=options(p,discard);
  if(p)return cpuPick(p,discard,choices);
  i=firstLegal(choices);
  for(;;){
  table(i);
- // Two rows of eight tiles centered one tile above the six-card hand.
- if(discard)for(j=0;j<16;j++)put(6+j%8,HAND_Y-3+j/8,14+j,2);
+ if(discard){
+ if(!j)show();
+ actionStrip();label(7,16,"DISCARD",6);
+ if(!j)slideStrip(1);
+ j=1;
+ }
  k=key();
- if(k&J_A)return i;
+ if(k&J_A){if(discard)dismissStrip();return i;}
  if(k&15)i=nextLegal(i,size[0],choices,k);
  }
 }
@@ -239,19 +242,19 @@ void deal(void){
  size[0]=5;revealUp();
  for(r=0;r<2;r++){
  for(i=0;i<4;i++){
- p=(dealer+i+1)&3;s=bid(p,r);
+ p=(dealer+i+1)&3;s=bid(p,r);react(p);
  if(s<4){maker=p;tr=s;break;}
- table(99);BOX();label(3,16,names[p],PAPER);label(10,16,"PASSES",PAPER);show();delayf(14+9*textRate);
+ table(99);dialog(names[p],"PASSES");
  }
  if(maker<4)break;
  secondBid=1;
  }
- if(maker==4){table(99);BOX();center(16,"ALL PASSED",PAPER);show();delayf(38+9*textRate);closeHand();return;}
+ if(maker==4){table(99);dialog("ALL PASSED","");closeHand();return;}
  set_sprite_data(64,4,art+252u*16u+64u*tr);
  table(99);
  if(!r)card(9,5,up);
  alone=out<4;
- show();eventBand(CALL_BAND,maker,tr);
+ show();WY_REG=32;eventBand(CALL_BAND,maker,tr);
  if(!r){
  if(!dealer){
  for(i=0;i<5&&orderOf(h[0][i])<orderOf(up);i++);
@@ -265,7 +268,7 @@ void deal(void){
  fly(up,9,5,fx[dealer],fy[dealer]);
  }
  size[dealer]=6;
- i=pick(dealer,1);
+ i=pick(dealer,1);react(dealer);
  c=h[dealer][i];
  if(!dealer)table(99);
  removeCard(h[dealer],6,i);size[dealer]=5;
@@ -276,7 +279,7 @@ void deal(void){
  for(t=0;t<5;t++){
  lead=4;high=0;memset(played,99,4);
  for(j=0;j<(out<4?3:4);j++){
- i=pick(p,0);c=h[p][i];
+ i=pick(p,0);react(p);c=h[p][i];
  table(99);
  if(lead==4)lead=effective(c);
  s=power(c);

@@ -27,7 +27,7 @@ def verify(game):
     in_motion=False
     focus=False
     prev=None
-    for frame in range(2700):
+    for frame in range(5200):
         line=bytes(m[0,0x9a00:0x9a14])
         if crib:
             if frame%45==10:
@@ -35,7 +35,7 @@ def verify(game):
                 focus |= b'DISCARD 2' in line
             if frame%45==32 and focus and b'DISCARD 2' in line and not m[0xfe00]:g.button('a',4)
         elif frame%22==0:
-            g.button('right' if 22 in line and line[2]==6 else 'a',4)
+            g.button('a',4)
         # PyBoy draws the frame with the OAM latched at its start.
         sprites=m[0xfe00:0xfe18]
         sliding=not crib and row(12)==list(range(144,156))

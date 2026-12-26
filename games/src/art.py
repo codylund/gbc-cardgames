@@ -60,11 +60,12 @@ t+=list(tiles(card('B')))
 # The final 5 pixels of a held card cover the top 5 pixels of the rail.
 # Its lower trim stays continuous. Reuse unused punctuation tiles.
 rail=[3,2,0,1,1,3,1,1]
-# Unused <, = and > glyph slots hold the left dust plume. Mirror for the right.
+# Shared impact tiles in the unused <, = and > slots. Each game mirrors
+# the same ivory plume, with the outward drift built into the three frames.
 for i,rows in enumerate([
- ['00000000','00000000','00000000','00011000','00122100','01122211','01111111','00003333'],
- ['00000000','00100000','00000000','00011000','00122100','01122101','00111000','00000000'],
- ['01000000','00000000','00000110','00000000','00110000','00100000','00000001','00000000'],
+ ['00000000','00000000','00000000','00022000','00222200','02222222','02222222','00003333'],
+ ['00000000','00200000','00000000','02200000','22220000','22220202','03330000','00000000'],
+ ['00000000','00000000','20000000','00000000','00022000','00002000','02000000','00000000'],
 ]):
  t[60+i]=next(tiles([list(map(int,row)) for row in rows]))
 t[35]=next(tiles([[v]*8 for v in rail]))
@@ -245,14 +246,6 @@ def peg_edges():
  return out+[list(tiles(edge))[2],blank[1],blank[3]]
 cribTiles=t[:144]+peg_edges()+t[164:252]
 assert len(cribTiles)==252
-# Keep the first puff against the corner, then spread the flecks outward.
-for i in range(3):
- # Use ivory on felt, keeping the alternate font bank's mint out of play.
- plume=t[60+i].copy()
- for j in range(0,16,2):
-  a,b=plume[j:j+2]
-  plume[j:j+2]=[(a|b)<<i & 255,(a&b)<<i & 255]
- t[60+i]=plume
 # After the BACK and AGAIN keycaps, slots 14..31 are free for Cribbage.
 # Center the face on y=72, with its one-pixel shadow just below it.
 cribTiles[14:22]=list(tiles(grid(16,6)+card('B')+grid(16,2)))

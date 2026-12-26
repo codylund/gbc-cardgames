@@ -59,7 +59,7 @@ seen=set()
 for i in range(6000):
  scores=(get('score'),get('score',1))
  if old!=scores:print(i,scores,flush=True);old=scores
- if 'AGAIN' in line(16) and ('WIN!' in line(4) or 'DEFEAT' in line(4)):
+ if 'PLAY AGAIN' in line(16).replace('~', 'Y') and ('WIN!' in line(4) or 'DEFEAT' in line(4)):
   assert name!='Cribbage' or 'summary' in seen
   print('complete',i,flush=True)
   break

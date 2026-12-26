@@ -54,13 +54,13 @@ U humanBid(U round,U forced){
  holding=0;start=sys_time;
  while(joypad()&J_A){
  vsync();elapsed=sys_time-start;
- if(elapsed>=299){put(12,16,53,1);put(14,17,219,1);show();out=2;break;}
+ if(elapsed>=299){put(12,16,53,1);put(15,17,219,1);show();out=2;break;}
  if(elapsed>=12&&!holding){
- holding=1;actionStrip();cap(4,0);label(7,16,"SOLO",6);label(12,16,"0/5S",1);show();
+ holding=1;actionStrip();prompt(4,0,"SOLO");label(12,16,"0/5S",1);show();
  }
  if(elapsed>=12){
  if(!(elapsed%60))put(12,16,48+elapsed/60,1);
- if(!(elapsed%30))put(4+elapsed/30,17,219,1);
+ if(elapsed==12||!(elapsed%30))put(6+elapsed/30,17,219,1);
  show();
  }
  }

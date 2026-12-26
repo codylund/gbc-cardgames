@@ -129,7 +129,7 @@ void finish(U won){
  U *half=intro+(won?0:200);
  clear();
  set_bkg_palette(6,1,lightInk);
- set_1bpp_colors(1,0);set_bkg_1bpp_data(144,4,plainRim);
+ set_1bpp_colors(1,0);set_bkg_1bpp_data(144,4,plainRim);set_1bpp_colors(1,2);
  memset(pal,6,300);
  scoreBadge(0);scoreBadge(1);
  teamArt();
@@ -146,7 +146,7 @@ void finish(U won){
 #endif
  // The stripes occupy tiles 88..95. Use ~ (126) for the Y in PLAY AGAIN.
  set_bkg_data(126,1,art+16u*'Y');
- actionStrip();cap(4,0);label(6,16,"PLA~ AGAIN",6);
+ actionStrip();prompt(4,0,"PLA~ AGAIN");
  vsync();streak(0);show();
  set_sprite_data(0,1,paperBits);
  tone(won?230:100);celebrate();

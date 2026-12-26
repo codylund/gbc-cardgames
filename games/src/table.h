@@ -99,34 +99,35 @@ void seat(U pos,U id,U x,U y,U flip){
 // clock with the jolts. Fast play still shows each pulse and reset.
 U slam;
 #ifdef EU
-// All 40 objects are occupied. Stamp the two clear felt cells below
+// All 40 objects are occupied. Stamp the two clear felt cells beside
 // the destination in VBlank, leaving the tallies and seats untouched.
 U *dustCells;
 #else
-// Cribbage reserves objects 0..29 for flying and sliding cards.
-#define PUFF 30
+// Keep dust ahead of the pegging row so earlier cards cannot mask it.
+#define PUFF 6
+#define ROW_START 8
 #endif
 void flightFrame(U t){
  if(!slam || t<11){vsync();return;}
- U d=3-((t-11)>>1);
+ U d=3-((t-11)>>1), shake=t&1?d:0;
 #ifdef EU
- if(t==11)dustCells=(U*)0x9800+(shadow_OAM[0].y<60?7*32:11*32)+(shadow_OAM[0].x/8-1);
+ if(t==11)dustCells=(U*)0x9800+(shadow_OAM[0].y<60?6*32:10*32)+(shadow_OAM[0].x/8-2);
  vsync();
- VBK_REG=1;dustCells[0]=0;dustCells[1]=32;VBK_REG=0;
- dustCells[0]=dustCells[1]=63-d;
+ VBK_REG=1;dustCells[0]=2;dustCells[3]=34;VBK_REG=0;
+ dustCells[0]=dustCells[3]=63-d;
 #else
- U x=shadow_OAM[0].x,y=shadow_OAM[0].y+19;
- set_sprite_prop(PUFF,4);set_sprite_prop(PUFF+1,4|S_FLIPX);
+ U x=shadow_OAM[0].x;
+ set_sprite_prop(PUFF,2);set_sprite_prop(PUFF+1,2|S_FLIPX);
  set_sprite_tile(PUFF,3-d);set_sprite_tile(PUFF+1,3-d);
- move_sprite(PUFF,x-8+2*d,y);move_sprite(PUFF+1,x+16-2*d,y);
+ move_sprite(PUFF,x-8,96-shake);move_sprite(PUFF+1,x+16,96-shake);
  vsync();
 #endif
- SCY_REG=t&1?d:0;
+ SCY_REG=shake;
  if(fastCards||t==15){vsync();SCY_REG=0;}
  if(t==15){
 #ifdef EU
- dustCells[0]=dustCells[1]=32;
- VBK_REG=1;dustCells[0]=dustCells[1]=0;VBK_REG=0;
+ dustCells[0]=dustCells[3]=32;
+ VBK_REG=1;dustCells[0]=dustCells[3]=0;VBK_REG=0;
 #else
  hide_sprite(PUFF);hide_sprite(PUFF+1);
 #endif
@@ -269,13 +270,13 @@ void commitBoard(void);
 void liftPeg(void){
  U i;
  prepareBoard();
- for(i=6;i<slideEnd;i++)shadow_OAM[i].y=16+8*PEG_Y+8*((i%6)/2);
+ for(i=ROW_START;i<slideEnd;i++)shadow_OAM[i].y=16+8*PEG_Y+8*(((U)(i-ROW_START)%6)/2);
  vsync();commitBoard();
 }
 // Move the newer cards twice as far as the one they are covering.
 void slidePeg(void){
- slideFaces(6,slideEnd,1);
- if(overlap && slideEnd>6)slideFaces(6,slideEnd-6,1);
+ slideFaces(ROW_START,slideEnd,1);
+ if(overlap && slideEnd>ROW_START)slideFaces(ROW_START,slideEnd-6,1);
 }
 void movingFace(U start,U c,U x){
  DISABLE_OAM_DMA;
@@ -299,7 +300,7 @@ void fly(U c,U sx,U sy,U dx,U dy){
  if(sy==5 && dy!=HAND_Y)vsync();
  show();
 #else
- if(slideEnd>6)liftPeg();else show();
+ if(slideEnd>ROW_START)liftPeg();else show();
 #endif
  tone(55);
  for(t=0;t<16;t+=fastCards?2:1){

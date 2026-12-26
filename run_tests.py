@@ -1,9 +1,21 @@
 """Run against freshly built ROMs and matching linker maps."""
 from pathlib import Path
+import re
 import subprocess
 import sys
 
 games = Path(__file__).resolve().parent / "games"
+# Compare the actual three-frame plume shipped in both decks of both games.
+plumes = set()
+for game in ("Euchre", "Cribbage"):
+    symbols = (games / (game + ".map")).read_text()
+    start = int(re.search(r"([0-9A-F]{8})  _art ", symbols)[1], 16) + 60 * 16
+    for folder in (games, games.parent / "classic"):
+        plume = (folder / (game + ".gbc")).read_bytes()[start:start+48]
+        assert len(plume) == 48 and len({plume[i:i+16] for i in range(0, 48, 16)}) == 3
+        plumes.add(plume)
+assert len(plumes) == 1, "Impact artwork differs across cartridges"
+
 checks = [
     "src/test_hand.py", "src/test_hand.py classic",
     "src/test_piles.py", "src/test_seats.py Euchre", "src/test_deal.py",

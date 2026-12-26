@@ -202,7 +202,7 @@ void spread(void){
  U x=5+base,ink=cp(stack[base-1]);
  put(x,PEG_Y,162,ink);put(x,PEG_Y+1,163,ink);put(x,PEG_Y+2,ct(0,5),ink);
  }
- slideEnd=6;
+ slideEnd=ROW_START;
  for(i=n;i>base;){
  U c=stack[--i],x=pegX(i)+(i<overlap||!base?1:2);
  // Keep Y hidden until liftPeg. Flight slots 0..5 belong to the next card.
@@ -236,12 +236,12 @@ void pegging(void){
  // Lift the last north card out of its stack at takeoff.
  if(p)used[1]|=1<<i;
  spread();slot=p?0:slots[i];
- if(!p){
- // If both rows won't fit into OAM, make room at center first.
- if(slideEnd+6*(remainingCount-1)>30){
+ // Leave two objects per scanline free for the dust.
+ if(slideEnd==32||(!p && slideEnd+6*(remainingCount-1)>32)){
  liftPeg();for(v=0;v<8;v++){slidePeg();vsync();}
- settleRow();slideEnd=6;
+ settleRow();slideEnd=ROW_START;
  }
+ if(!p){
  tailEnd=slideEnd;pivot=slideEnd+6*slot;
  for(v=0;v<remainingCount;v++)if(v!=slot){
  movingFace(tailEnd,remaining[v],handX(remainingCount,v));tailEnd+=6;

@@ -98,9 +98,9 @@ for frame in range(1800):
     g.tick(1,record is not None or len(seen)>=5)
     if record:record.write(g.screen.image.tobytes('raw','RGBA'))
     n,width=read('n'),read('width')
-    if width in motion and width==n+1 and read('slideEnd')>6 and m[0xfe18]==80:
+    if width in motion and width==n+1 and read('slideEnd')>8 and m[0xfe20]==80:
         # The leading face moves two tiles while the next covered one moves one.
-        x=m[0xfe19]-8
+        x=m[0xfe21]-8
         motion[width].add(x)
         # A stationary card's exposed lower right corner used to flash white.
         # Check the actual scanlines below that card throughout the slide.

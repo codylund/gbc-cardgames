@@ -30,9 +30,10 @@ void actionEdge(U d){
  if(d)d+=4;
  for(j=0;j<18;j++)shadow_OAM[j].x=d;
 }
-void matchup(void){
- U i,j,d,t=0;
+void teamArt(void){
+ U i;
  gb_decompress(INTRO_DATA,INTRO_BUFFER);
+ set_bkg_data(112,14,intro+720);
 #ifdef EU
  set_bkg_data(0,32,teamHeads);
  set_bkg_data(96,16,teamHeads+512);
@@ -42,19 +43,27 @@ void matchup(void){
  set_bkg_data(0,12,stageHeads);set_bkg_data(96,12,stageHeads+192);
  set_sprite_palette(7,1,enamel);
 #endif
- set_sprite_data(18,1,slash);
- for(j=0;j<18;j++){
- set_sprite_tile(j,18);set_sprite_prop(j,7);move_sprite(j,0,16+8*j);
- }
- set_bkg_data(112,14,intro+720);
- set_win_tiles(0,0,20,18,intro);
- VBK_REG=1;set_win_tiles(0,0,20,18,intro+360);VBK_REG=0;
  for(i=0;i<128;i+=2)strip[i]=strip[i+1]=STREAKS[i];
  memcpy(strip+128,strip,128);
  for(i=0;i<128;i++)strip[256u+i]=(i&15)<10?strip[i]:0;
  memcpy(strip+384,strip+256,128);
  set_bkg_palette(5,1,blueSide);set_bkg_palette(7,1,redSide);
  set_bkg_palette(1,1,colors+4);
+}
+void restoreTeamArt(void){
+ set_bkg_palette(1,1,goldInk);set_bkg_palette(5,1,colors+20);set_bkg_palette(7,1,colors+28);
+ set_bkg_data(0,32,art);set_bkg_data(88,40,art+88u*16u);
+}
+void matchup(void){
+ U i,j,d,t=0;
+ teamArt();
+ set_sprite_data(18,1,slash);
+ for(j=0;j<18;j++){
+ set_sprite_tile(j,18);set_sprite_prop(j,7);move_sprite(j,0,16+8*j);
+ }
+
+ set_win_tiles(0,0,20,18,intro);
+ VBK_REG=1;set_win_tiles(0,0,20,18,intro+360);VBK_REG=0;
  for(i=0;i<32;i++){
  d=introSlide[i];actionEdge(d);
  vsync();WY_REG=0;
@@ -88,6 +97,52 @@ void matchup(void){
 #else
  WY_REG=0;
 #endif
- set_bkg_palette(1,1,goldInk);set_bkg_palette(5,1,colors+20);set_bkg_palette(7,1,colors+28);
- set_bkg_data(0,32,art);set_bkg_data(88,40,art+88u*16u);
+ restoreTeamArt();
+}
+
+// Reprise the winning half of the matchup between the score and replay strips.
+const U paperBits[]={0,0,0,12,0,28,0,24,0,0,0,0,0,0,0,0};
+const U partyInk[]={0,5,1,0,5,1,5,5};
+void celebrate(void){
+ U i,t=0;
+ while(joypad())vsync();
+ do{
+ vsync();
+ if(!(t&3))streak((t<<2)&127);
+ for(i=0;i<24;i++){
+ OAM_item_t *bit=&shadow_OAM[i];
+ U x=(i*5&15)+confettiLift[(i+(t>>2))&15]/2;
+ bit->x=i&1?164-x:6+x;
+ bit->y=40+((t+i*37)&127);
+ bit->tile=0;bit->prop=partyInk[i&7];
+ }
+ t++;
+ }while(!(joypad()&(J_A|J_START)));
+}
+void finish(U won){
+ U i;
+ U *half=intro+(won?0:200);
+ clear();roomBackground();
+ // Continue the timber behind the score badges without an empty chair.
+ memcpy(map+28,map+24,4);memcpy(map+48,map+44,4);
+ scoreBadge(0);scoreBadge(1);
+ teamArt();
+ for(i=3;i<15;i++)bar(i,"");
+ center(4,won?"* WIN! *":"* DEFEAT *",6);
+ memcpy(map+120,half,160);memcpy(pal+120,half+360,160);
+#ifndef EU
+ // The lower matchup portrait starts one row higher. Use the same
+ // baseline for either winner and leave a full row for the stars.
+ if(!won){
+ memcpy(map+160,half+20,60);memcpy(pal+160,half+380,60);
+ memcpy(map+140,half+100,20);memcpy(pal+140,half+460,20);
+ }
+ center(11,score[won]<=90?" SKUNK! ":" *  *  *  * ",won?5:7);
+#endif
+ actionStrip();cap(6,0);label(9,16,"AGAIN",6);
+ vsync();streak(0);show();
+ set_sprite_data(0,1,paperBits);
+ tone(won?230:100);celebrate();
+ memset(shadow_OAM,0,96);
+ restoreTeamArt();
 }

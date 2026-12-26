@@ -33,6 +33,7 @@ class Game:
         self.dealer = None
         self.cut_seed = 1
         self.hook("shuffle", self.shuffle)
+        self.hook("celebrat", lambda: self.signal("final"))
         self.hook("key", lambda: self.signal("key"))
         self.hook("dialog", lambda: self.signal("dialog"))
         if name == "Euchre":
@@ -253,11 +254,33 @@ def menus(g):
     return start
 
 
+def finish_match(g):
+    # Exercise the opposite outcome from the same final scoring prompt.
+    before = g.save()
+    for alternate in (True, False):
+        if alternate:
+            scores = [7, 10] if g.name == "Euchre" else [121, 106]
+            for i, value in enumerate(scores):
+                g.mem[g.sym["score"] + i] = value
+        else:
+            g.restore(before)
+        g.step("a", "final")
+        winner = g.read("score") > g.read("score", 1)
+        assert ("WIN!" if winner else "DEFEAT") in g.row(4), g.row(4)
+        assert "AGAIN" in g.row()
+        if g.name == "Cribbage":
+            assert ("SKUNK" in g.row(11)) == (min(g.values("score", 2)) <= 90)
+        g.snap("victory" if winner else "defeat")
+        # Check both the animation and its clear central lane. OAM X
+        # includes the eight-pixel hardware offset.
+        assert all(x < 32 or x > 136 for x in g.mem[0xfe01:0xfe60:4])
+        particles = list(g.mem[0xfe00:0xfe60:4])
+        g.tick(30)
+        assert all(g.mem[0xfe00+4*i] != y for i, y in enumerate(particles))
+        assert "AGAIN" in g.row()
+
+
 def replay(g):
-    assert "FINAL SCORE" in g.row(1)
-    winner = g.read("score") > g.read("score", 1)
-    assert ("YOU WIN!" if winner else "TABLE WINS") in g.row(5)
-    g.snap("final")
     g.step()
     assert g.frames["title"].tobytes() == g.gb.screen.image.convert("RGB").tobytes()
     g.step("start", None)
@@ -506,7 +529,7 @@ def euchre(g, start):
     g.step("a", "banner")
     assert headline(g) == "RED + KRIS MADE IT" and g.values("score", 2) == [10, 0]
     g.snap("hand-result")
-    g.step()
+    finish_match(g)
     g.seeds, g.dealer = [28], 0
     replay(g)
 
@@ -629,8 +652,7 @@ def cribbage(g, start):
     g.step("a", "dialog")
     assert "HEELS" in g.row() and g.read("score", 1) == 121
     g.snap("heels")
-    g.step()
-    assert "SKUNK" in g.row(13)
+    finish_match(g)
     g.seeds = [2]
     replay(g)
     assert "YOU DEAL." in g.row()

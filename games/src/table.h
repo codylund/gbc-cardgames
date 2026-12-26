@@ -529,20 +529,3 @@ U title(void){
  // Reset the title palettes even when skipping settings.
  clear();return k;
 }
-void finish(U won){
- U i,t;
- clear();bar(1,"*  FINAL SCORE  *");center(5,won?"YOU WIN!":"TABLE WINS",1);
- label(4,8,"YOU",0);num(4,10,score[0],1);label(12,8,"THEM",0);num(12,10,score[1],1);
-#ifndef EU
- if(score[won?1:0]<=90)center(13,"SKUNK",1);
-#endif
- keycap(6,15,0,"AGAIN");show();
- set_sprite_data(0,1,art+196*16u);
- for(i=0;i<20;i++){set_sprite_tile(i,0);set_sprite_prop(i,6);}
- for(t=0;t<110;t++){
- vsync();if(!(t%12))tone(48+t);
- for(i=0;i<20;i++)move_sprite(i,i*8+6+confettiLift[(i+t/3)%16]/2,(t*2+i*37)%159);
- }
- for(i=0;i<20;i++)hide_sprite(i);
- next();
-}

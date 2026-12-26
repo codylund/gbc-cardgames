@@ -245,11 +245,10 @@ def peg_edges():
  return out+[list(tiles(edge))[2],blank[1],blank[3]]
 cribTiles=t[:144]+peg_edges()+t[164:252]
 assert len(cribTiles)==252
-# Align the Euchre plumes to the top of the felt row. Move the
-# trailing flecks outward as the cloud breaks up.
+# Keep the first puff against the corner, then spread the flecks outward.
 for i in range(3):
  # Use ivory on felt, keeping the alternate font bank's mint out of play.
- plume=t[60+i][6-2*i:]+[0]*(6-2*i)
+ plume=t[60+i].copy()
  for j in range(0,16,2):
   a,b=plume[j:j+2]
   plume[j:j+2]=[(a|b)<<i & 255,(a&b)<<i & 255]

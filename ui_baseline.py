@@ -105,21 +105,28 @@ class Game:
             assert ((x, y) == self.contact) == (shake == 1), (self.tag, x, y, shake)
         if self.name == "Euchre":
             assert self.contact in ((80, 80), (48, 78), (80, 48), (112, 78))
-            row = 7 if self.contact[1] == 48 else 11
-            addr = 0x9800 + 32*row + self.contact[0]//8 - 1
-            assert list(self.mem[0, addr:addr+2]) == [60+frame]*2
-            assert list(self.mem[1, addr:addr+2]) == [0, 32]
+            row = 6 if self.contact[1] == 48 else 10
+            addr = 0x9800 + 32*row + self.contact[0]//8 - 2
+            assert [self.mem[0, a] for a in (addr, addr+3)] == [60+frame]*2
+            assert [self.mem[1, a] for a in (addr, addr+3)] == [0, 32]
+            top = 8*row - shake
             # The right tally must keep its own objects throughout the hit.
             if self.read("out") != 3:
                 assert self.mem[0xfe50] == 64 and self.mem[0xfe54] == 72
             tile_addr = 0x9000 + 16*(60+frame)
         else:
             assert self.contact[1] == 80
-            gap = 2 + 2 * frame
+            gap = 4 + 2 * frame
             assert list(self.mem[0xfe78:0xfe80]) == [
-                y+19, x-gap, frame, 4, y+19, x+8+gap, frame, 36]
+                y+15, x-gap, frame, 4, y+15, x+8+gap, frame, 36]
+            top = self.mem[0xfe78] - 16
             tile_addr = 0x8000 + 16*frame
-        assert any(self.mem[0, tile_addr:tile_addr+16])
+        plume = self.mem[0, tile_addr:tile_addr+16]
+        assert any(plume)
+        if frame == 0:
+            # First visible dust must reach the card before its bottom edge.
+            first = next(i//2 for i, bits in enumerate(plume) if bits)
+            assert y-16+15 <= top+first <= y-16+20, (self.tag, y, top, first)
 
     def until(self, predicate, label, limit=800):
         for _ in range(limit):

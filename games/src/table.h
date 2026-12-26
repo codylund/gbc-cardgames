@@ -99,7 +99,7 @@ void seat(U pos,U id,U x,U y,U flip){
 // clock with the jolts. Fast play still shows each pulse and reset.
 U slam;
 #ifdef EU
-// All 40 objects are occupied. Stamp the two clear felt cells below
+// All 40 objects are occupied. Stamp the two clear felt cells beside
 // the destination in VBlank, leaving the tallies and seats untouched.
 U *dustCells;
 #else
@@ -110,23 +110,23 @@ void flightFrame(U t){
  if(!slam || t<11){vsync();return;}
  U d=3-((t-11)>>1);
 #ifdef EU
- if(t==11)dustCells=(U*)0x9800+(shadow_OAM[0].y<60?7*32:11*32)+(shadow_OAM[0].x/8-1);
+ if(t==11)dustCells=(U*)0x9800+(shadow_OAM[0].y<60?6*32:10*32)+(shadow_OAM[0].x/8-2);
  vsync();
- VBK_REG=1;dustCells[0]=0;dustCells[1]=32;VBK_REG=0;
- dustCells[0]=dustCells[1]=63-d;
+ VBK_REG=1;dustCells[0]=0;dustCells[3]=32;VBK_REG=0;
+ dustCells[0]=dustCells[3]=63-d;
 #else
- U x=shadow_OAM[0].x,y=shadow_OAM[0].y+19;
+ U x=shadow_OAM[0].x,y=shadow_OAM[0].y+15;
  set_sprite_prop(PUFF,4);set_sprite_prop(PUFF+1,4|S_FLIPX);
  set_sprite_tile(PUFF,3-d);set_sprite_tile(PUFF+1,3-d);
- move_sprite(PUFF,x-8+2*d,y);move_sprite(PUFF+1,x+16-2*d,y);
+ move_sprite(PUFF,x-10+2*d,y);move_sprite(PUFF+1,x+18-2*d,y);
  vsync();
 #endif
  SCY_REG=t&1?d:0;
  if(fastCards||t==15){vsync();SCY_REG=0;}
  if(t==15){
 #ifdef EU
- dustCells[0]=dustCells[1]=32;
- VBK_REG=1;dustCells[0]=dustCells[1]=0;VBK_REG=0;
+ dustCells[0]=dustCells[3]=32;
+ VBK_REG=1;dustCells[0]=dustCells[3]=0;VBK_REG=0;
 #else
  hide_sprite(PUFF);hide_sprite(PUFF+1);
 #endif

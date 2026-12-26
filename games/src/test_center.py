@@ -40,6 +40,9 @@ def check_row(n):
     cards = list(m[sym['stack']:sym['stack']+n])
     total = sum(min(c%13+1,10) for c in cards)
     assert total==read('total')==read('shownTot'),(n,total)
+    # Each opponent play consumes one card, including the last one.
+    left = 4 - sum(m[sym['owner']:sym['owner']+n])
+    assert (tile(12,1),tile(13,1)) == (59, ord(str(left))), (n,left)
     base=tile(15,8)
     assert base in (243,247)
     for j in range(4):
@@ -82,7 +85,7 @@ def check_screen(n):
         raise AssertionError(f'Pegging row mismatch at {bounds}, see {out}')
 
 g.tick(340,False)
-press('a',300)
+press('a',355)
 press('a',405)
 g.hook_register(sym['pegging']//0x4000,sym['pegging'],low_cards,None)
 press('a',32)

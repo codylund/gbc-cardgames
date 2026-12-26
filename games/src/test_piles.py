@@ -30,7 +30,7 @@ def animate(up):
 def capture(tag):
  g.tick(1,True)
  g.screen.image.resize((480,432),0).save('/tmp/check'+tag+'.png')
-g.tick(340,False);press('a',300);press('a',405)
+g.tick(340,False);press('a',355);press('a',405)
 assert 'DISCARD 2' in line(),line()
 state=io.BytesIO();g.save_state(state)
 hand=read('h',6)

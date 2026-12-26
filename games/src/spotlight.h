@@ -60,6 +60,7 @@ void sweep(U enter,U stage){
  vsync();
  if(stage)SCX_REG=4+pushX[t];
  WX_REG=sweepX[t];SHOW_WIN;
+ if(!fastCards)vsync();
  }
  if(enter){HIDE_WIN;SCX_REG=stage?4:0;}
  else WX_REG=7;
@@ -240,7 +241,7 @@ U spotlight(U *a,U p,U box){
  if(i){i--;break;}
  if(showPage){back=1;goto close;}
  }
- if(j&(J_A|J_RIGHT)||t==84){
+ if(j&(J_A|J_RIGHT)){
  if(++i==matchCount)goto close;
  break;
  }

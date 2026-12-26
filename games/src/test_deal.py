@@ -12,7 +12,7 @@ def verify_deal(folder):
  def step(k,n=16):g.button(k,4);g.tick(n,False)
  def line(y):return ''.join(chr(c) for c in m[0x9800+y*32:0x9814+y*32])
  g.tick(340,False)
- step('a',300)
+ step('a',355)
  assert 'DEAL' in line(16)
  save=io.BytesIO();g.save_state(save)
  for dealer in [0,1]:
@@ -28,7 +28,7 @@ def verify_deal(folder):
      for y in (15,17):
       assert all(m[1,0x9c00+32*(y-15)+x]==0 for x in range(20))
      break
-    if get('map',149)!=14:continue
+    if get('map',149)!=14 or m[0xfe02]==69:continue
     if 16<m[0xfe00]<64:
      upper+=1
      for j in range(6):

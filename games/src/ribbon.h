@@ -184,7 +184,7 @@ void drawBand(U frame){
  shadow_OAM[j].y=shadow_OAM[j].x>edge?0:seatY[j];
  }
  ribbonX=edge;
- vsync();
+ delayf(2);
 }
 const U reveal[]={0,1,2,3,4,5,7,10,13,15,16,17,18,19,20,20};
 void stageBand(U n){
@@ -206,7 +206,7 @@ void exitBand(U frame){
  shadow_OAM[j].y=shadow_OAM[j].x>8*w?seatY[j]:0;
  }
 
- vsync();
+ delayf(2);
 }
 void captureCard(U winner,U t);
 void clearTrick(void);
@@ -214,16 +214,13 @@ void bankTrick(U winner);
 void trickCounts(void);
 // Require a fresh A press so playing the last card cannot skip the win.
 void confirmBand(void){
- U t=0,pressed=0;
  set_sprite_data(18,1,results+384u);
  set_sprite_tile(12,18);set_sprite_prop(12,7);
  while(joypad()&J_A)vsync();
  // OAM Y includes 16px. The four visible rows end at 82, just above the trim at 84.
  do{
  move_sprite(12,84,94+((sys_time>>4)&1));vsync();
- if(joypad()&J_A)pressed=1;
- if(t<180)t++;
- }while(t<180||!pressed);
+ }while(!(joypad()&J_A));
  trickCounts();
 }
 void resultBand(U team,U award){
@@ -261,7 +258,14 @@ void eventBand(U kind,U who,U cardId){
  drawBand(14);
  bankTrick(who);
  }else{
- if(kind==HAND_BAND)resultBand(who,cardId);else confirmBand();
+ if(kind==HAND_BAND)resultBand(who,cardId);
+ else{
+ // The incoming ribbon covers the seat. Anchor the mark to its portrait.
+ set_sprite_data(69,1,art+221u*16u);
+ set_sprite_tile(0,69);set_sprite_prop(0,0);
+ if(who)move_sprite(0,42,71);
+ confirmBand();hide_sprite(0);
+ }
  for(i=0;i<16;i++)exitBand(i);
  }
  ribbonX=0;HIDE_WIN;

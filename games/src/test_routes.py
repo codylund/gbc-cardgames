@@ -29,7 +29,7 @@ for t in range(6500):
   if crib and 'DISCARD 2' in row(16):
    if not focus:g.button('a',4);focus=True
    else:g.button('right',4)
-  elif not crib and chr(228) in row(16) and not m[sym['secondBi']]:g.button('b',4)
+  elif not crib and row(16)[3:6] == "".join(map(chr,range(228,231))) and not m[sym['secondBi']]:g.button('b',4)
   else:g.button('a',4)
  if t%45==32 and focus and 'DISCARD 2' in row(16) and not m[0xfe00]:g.button('a',4)
  g.tick(1,record)

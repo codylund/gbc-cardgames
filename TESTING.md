@@ -8,15 +8,15 @@ Run `make test` following the [build instructions](README.md#build). Use `make c
 
 | Game | Checkpoints per style | Element suits | Classic suits |
 | --- | ---: | --- | --- |
-| Euchre | 26 | [Sheet](games/src/screens/Euchre-types.png) | [Sheet](games/src/screens/Euchre-classic.png) |
-| Cribbage | 32 | [Sheet](games/src/screens/Cribbage-types.png) | [Sheet](games/src/screens/Cribbage-classic.png) |
+| Euchre | 28 | [Sheet](games/src/screens/Euchre-types.png) | [Sheet](games/src/screens/Euchre-classic.png) |
+| Cribbage | 33 | [Sheet](games/src/screens/Cribbage-types.png) | [Sheet](games/src/screens/Cribbage-classic.png) |
 
 The original references came from the cartridges built before the CPU and hand refactor, at `c29e4ab`. The current sheets include the updated portraits and team colours, the Ethan rename and matching Euchre badges. The emulator also checks the two badges pixel by pixel and verifies team colours independently of the reference sheets. Fixed shuffle seeds and selected dealer or match-point scores make rare situations repeatable. The script saves and restores states in memory to explore branches. The game performs the deal, selects CPU moves, animates cards and calculates points. The separate `games/verify.py` tests play full matches without these shortcuts.
 
 | Area | What would fail the suite |
 | --- | --- |
 | Both games | Missing action sweep or incorrect opening portraits, changed titles, settings, help, frame choices, score badges, card colors, final results or inability to start another match |
-| Euchre bidding | Missing matchup or pass notice, incorrect five-second solo threshold, missing A dismissal, original suit offered in round two, broken redeal or forced dealer, incorrect pickup, active seat during a partner's solo |
+| Euchre bidding | Missing matchup or CPU pass notice, redundant player pass or discard dialogs, misaligned solo hint, damaged next-hand buttons, incorrect five-second solo threshold, missing A dismissal, original suit offered in round two, broken redeal or forced dealer, incorrect pickup, active seat during a partner's solo |
 | Euchre play | Selection of a dimmed card, incorrect trick winner, premature banner dismissal, wrong team award or final score |
 | Cribbage table | Off-center deck, missing discard frame, a tie that fails to recut, exposed opponent cards, discard edit or confirmation errors, illegal peg selection, duplicate Go, wrong 15, pair, last card, 31 or heels award |
 | Cribbage review | Off-center crib badge, missing spotlight, wrong portrait or starter, misplaced arrows or dots, incorrect summary or score, repeated points on review, incorrect next dealer |

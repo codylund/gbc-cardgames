@@ -114,20 +114,10 @@ for i,ch in enumerate('AB'):
   for x,v in enumerate(row):
    if v:a[y+8][x+4]=1
  t[205+6*i:211+6*i]=list(tiles(a))
-# Darkened floor seams, edge glints, underline, message caret and reaction.
+# Darkened floor seams, edge glints, underline, message caret.
 for i,rows in enumerate(([255,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,255],
  [0,255,0,0,0,0,0,0],[0,0,0,126,60,24,0,0])):
  t[217+i]=[v for x in rows for v in (x,0)]
-t[221]=next(tiles([list(map(int,r)) for r in
- ('00333300','03122130','03122130','03122130','03111130','03122130','00333300','00033000')]))
-micro=dict(H='55755',O='75557',L='44447',D='65556',A='25755',S='74717')
-for i,word in enumerate(('HOLD A','SOLO')):
- a=grid(24,8)
- for j,ch in enumerate(word):
-  for y,r in enumerate(micro.get(ch,'00000')):
-   for x in range(3):
-    if int(r)&(4>>x):a[y+(1 if i else 3)][4*j+x+4*i]=1
- t[222+3*i:225+3*i]=list(tiles(a))
 # Darken the horizontal seams and staggered joints of the floor.
 for i in range(4):
  a=grid(8,8,3)
@@ -144,11 +134,20 @@ for i,word in enumerate(('PASS','ORDER UP')):
     if v:a[y][6*j+x]=1
  if not i:t[228:231]=list(tiles(a))
  else:t[188:194]=list(tiles(a))
-# Align the labels with the centers of their button icons.
-for i,ch in enumerate('BACKGIN'):
- a=grid(8,16)
- a[4:12]=glyph(ch)
- t[2*i:2*i+2]=list(tiles(a))
+# Use the entire 24px strip so the hint has six pixels of space above and below.
+# Preserve the floor pattern under the letters using the bidding palette.
+a=grid(24,24)
+for y in (1,2,21):
+ a[y]=[3]*24
+for y in (*range(8),*range(16,24)):a[y][0]=3
+a[5][3:6]=[3]*3
+micro=dict(H='55755',O='75557',L='44447',D='65556',A='25755',S='74717')
+for i,word in enumerate(('HOLD A','SOLO')):
+ for j,ch in enumerate(word):
+  for y,r in enumerate(micro.get(ch,'00000')):
+   for x in range(3):
+    if int(r)&(4>>x):a[6+7*i+y][4*j+x+4*i]=1+i
+t[:9]=list(tiles(a))
 # Dark keyline and separate shadow for the dealer and crib chips.
 def chip(letter):
  rows=['00111100','01222210',*['12'+line+'21' for line in letter],'01222210','00111100']

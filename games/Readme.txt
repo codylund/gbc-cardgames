@@ -21,6 +21,10 @@ Your side wears blue on the left. The opponents wear red on the right.
 Your hand stays centered over the near rail, above the messages. Dimmed cards cannot be selected.
 Use Left and Right to cycle through the legal cards.
 
+At match end, the winning side appears between the score badges and
+the replay prompt. Press A or Start to return to the title at any time
+during the celebration.
+
 EUCHRE
 A full-screen matchup introduces both teams before the first deal.
 It advances automatically.

@@ -262,7 +262,7 @@ void pegging(void){
  owner[n]=p;
  total+=val(c);stack[n++]=c;last=p;rest--;
  playview(9);show();
- if(v)award(p,v,total==31?"31!":total==15?(v==2?"FIFTEEN!":"15 COMBO"):n>1&&rank(stack[n-2])==rank(c)?(v==2?"PAIR!":v==6?"TRIPLET":"QUADS"):"RUN!");else playNote(p,c);
+ if(v)award(p,v,total==31?"31!":total==15?(v==2?"FIFTEEN!":"15 COMBO"):n>1&&rank(stack[n-2])==rank(c)?(v==2?"PAIR!":v==6?"TRIPLET":"QUADS"):"RUN!");else settlePlay();
  if(done()){collectCount();return;}
  if(total==31){collectCount();go=0;p^=1;}
  else if(!rest){award(p,1,"LAST");collectCount();}

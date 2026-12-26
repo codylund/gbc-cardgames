@@ -10,9 +10,10 @@ rows. Up from the first row jumps to Start Game. Left and Right
 cycle values. Text Speed controls how quickly the strip slides up.
 Frame chooses one of eight settings borders. Select Start Game and press
 A to begin. B returns to the title. Changes last until you reset the ROM.
-Each action shows the player's portrait. An exclamation marks the
-other players when they act. Press A to dismiss each message immediately. Choose with the D-pad and
-press A to confirm or advance. Gold marks the selected card. Sound
+Routine plays advance automatically. Messages show the acting player's
+portrait. An exclamation marks other players during their messages.
+Press A to dismiss a message. Choose with the D-pad and press A to
+confirm or advance. Gold marks the selected card. Sound
 volume follows the device. Each game is single-player against the CPU.
 
 The gold D marks the Euchre dealer. A gold C marks the crib owner.

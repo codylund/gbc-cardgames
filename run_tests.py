@@ -17,6 +17,7 @@ for game in ("Euchre", "Cribbage"):
 assert len(plumes) == 1, "Impact artwork differs across cartridges"
 
 checks = [
+    "src/test_deck_audio.py",
     "src/test_hand.py", "src/test_hand.py classic",
     "src/test_piles.py", "src/test_seats.py Euchre", "src/test_deal.py",
     "src/test_center.py", "src/test_center.py fast",

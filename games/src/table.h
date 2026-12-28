@@ -296,6 +296,7 @@ void movingFace(U start,U c,U x){
 }
 void thinkStep(void);
 #endif
+#include "deck_audio.h"
 void fly(U c,U sx,U sy,U dx,U dy){
  U t;
  loadFlight(c);
@@ -308,7 +309,7 @@ void fly(U c,U sx,U sy,U dx,U dy){
 #else
  if(slideEnd>ROW_START)liftPeg();else show();
 #endif
- tone(55);
+ if(!dealing)tone(55);
  for(t=0;t<16;t+=fastCards?2:1){
  positionFlight(sx,sy,dx,dy,t+fastCards);
 #ifndef EU
@@ -320,13 +321,14 @@ void fly(U c,U sx,U sy,U dx,U dy){
  }
 #endif
  flightFrame(t+fastCards);
+ if(dealing && (t>>fastCards)<4)dealSound(t>>fastCards);
  }
 #ifdef EU
  // A dealer takes the upcard directly. Never stamp a card over a seat.
  if(dx==3||dx==15||dy==3){vsync();endFlight();return;}
 #endif
  card(dx,dy,c);show();vsync();
- endFlight();tone(160);
+ endFlight();if(dealing)dealSound(4);else tone(160);
 }
 // One narrow back per scanline lets even an eight-card count fly together.
 U bx[8],by[8],tx[8],ty[8];
@@ -439,7 +441,7 @@ void init(void){
  set_sprite_data(40,24,badges);set_sprite_palette(6,2,enamel);setupRibbon();gb_decompress(euGameData,euGame);
 #endif
  clear();memset(old,255,360);show();DISPLAY_ON;SHOW_SPRITES;
- NR52_REG=128;NR50_REG=119;NR51_REG=17;
+ NR52_REG=128;NR50_REG=119;NR51_REG=0xdd;
 }
 #define PAPER 10
 #define INK 11

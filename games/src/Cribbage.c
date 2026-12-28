@@ -32,11 +32,13 @@ void dealCards(void){
  board();if(dealer)marker(129,36);
  card(9,7,52);
  if(LCDC_REG&LCDCF_WINON){show();sweep(1,0);set_bkg_palette(7,1,colors+28);}
+ show();riffle();dealing=1;
  for(i=0;i<12;i++){
  x=handX(6,i/2);
  if((i+1+dealer)&1)fly(52,9,7,x,4);
  else fly(h[0][i/2],9,7,x,HAND_Y);
  }
+ dealing=0;
 }
 #include "cribbage_cpu.h"
 // Raised cards remain in their original slots until confirmation.

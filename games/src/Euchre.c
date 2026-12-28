@@ -238,8 +238,9 @@ void deal(void){
  sort(h[p],5);
  }
  size[0]=0;table(99);card(9,5,52);
+ show();riffle();dealing=1;
  for(i=0;i<5;i++)fly(h[0][i],9,5,handX(5,i),HAND_Y);
- size[0]=5;revealUp();
+ dealing=0;size[0]=5;revealUp();
  for(r=0;r<2;r++){
  for(i=0;i<4;i++){
  p=(dealer+i+1)&3;s=bid(p,r);

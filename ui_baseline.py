@@ -187,7 +187,7 @@ class Game:
         if self.event == "dialog":
             self.until(lambda: self.row()[18] == chr(220), "dialog caret", 120)
         elif self.event == "banner":
-            self.until(lambda: self.mem[0xfe30] == 94 and self.mem[0xfe32] == 18, "banner caret", 35)
+            self.until(lambda: self.mem[0xfe30] == (146 if self.read("panelCou") == 24 else 94) and self.mem[0xfe32] == 18, "banner caret", 35)
         else:
             self.tick(10)
         self.gb.tick(5, True)
@@ -586,6 +586,11 @@ def euchre(g, start):
             g.snap("trick-" + who.lower())
     g.step("a", "banner")
     assert headline(g) == "RED + KRIS MADE IT" and g.values("score", 2) == [10, 0]
+    # The last trick is gone before the next hand is exposed. Only the
+    # confirmation caret can float above the full-height result window.
+    assert g.mem[0xff4a] == 0 and g.mem[0xff4b] == 7
+    assert [i for i in range(40) if g.mem[0xfe00+4*i]] == [12]
+    assert bytes(g.mem[0,0x9da4:0x9db0]) == b"3  TRICKS  2"
     g.snap("hand-result")
     # A complete set of ribbons has reused the top three tiles of A.
     # Continue the same game into a CPU dealer pickup before testing victory.

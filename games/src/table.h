@@ -178,10 +178,10 @@ void marker(U x,U y){
 void scoreColumn(U x,U id,U color){
  U trim=PLAQUE+SCORE_TILES-2,ink=12;
  id+=PLAQUE;
- if(!inRoom){trim=147;ink=6;}
+ if(!inRoom){trim=224;ink=6;}
  if(color==12){
  if(x==19||(x>0&&x<10))ink+=32;
- if(inRoom)trim++;else{trim--;id=144;color=ink;}
+ if(inRoom)trim++;else{trim--;id=221;color=ink;}
  }
  put(x,0,id,color);put(x,1,id+1,color);put(x,2,trim,ink);
 }
@@ -204,6 +204,18 @@ void scoreBadge(U p){
  scoreColumn(x,2*(n%10),14);
  if(n>=10)scoreColumn(x-1,2*(n/10%10),14);
  if(n>=100)scoreColumn(x-2,2,14);
+}
+// The table badges include floor pixels. For the finale use plain
+// rounded ends and a lower rim on navy, mirrored for the right ends.
+const U plainRim[]={
+ 0,1,2,4,8,8,8,8, 8,8,8,8,8,8,8,8,
+ 4,3,0,0,0,0,0,0, 0,255,0,0,0,0,0,0
+};
+void plainScores(void){
+ set_bkg_palette(6,1,lightInk);
+ set_1bpp_colors(1,0);set_bkg_1bpp_data(221,4,plainRim);set_1bpp_colors(1,2);
+ memset(pal,6,360);
+ scoreBadge(0);scoreBadge(1);
 }
 #ifdef EU
 // Align each dealer button with the eight-pixel rail.
@@ -406,13 +418,18 @@ void scrollLines(void){
 }
 #endif
 // Reverse art.py compact() when loading the two strips into VRAM.
-#define BUTTON_ART (art+188u*16u)
-#define BADGE_ART (art+204u*16u)
+#ifdef EU
+#define TITLE_END 164u
+#else
+#define TITLE_END 188u
+#endif
+#define BUTTON_ART (art+TITLE_END*16u)
+#define BADGE_ART (BUTTON_ART+16u*16u)
 void loadStrips(void){
  set_bkg_data(205,16,BUTTON_ART);set_bkg_data(228,15,BADGE_ART);
 }
 void init(void){
- DISPLAY_OFF;LCDC_REG=0x03;set_bkg_data(0,188,art);loadStrips();VBK_REG=1;
+ DISPLAY_OFF;LCDC_REG=0x03;set_bkg_data(0,TITLE_END,art);loadStrips();VBK_REG=1;
 #ifdef EU
  gb_decompress(windowArt,(U*)panels);set_1bpp_colors(1,2);set_bkg_1bpp_data(0,128,(U*)panels);
  gb_decompress(euBootData,euBoot);gb_decompress(euTrimData,euTrim);
@@ -522,11 +539,16 @@ U title(void){
 #else
  const U w=12,first=164;
 #endif
- clear();set_bkg_data(144,36,art+144u*16u);
+ clear();set_bkg_data(144,TITLE_END-144,art+144u*16u);
  roomBackground();
  set_bkg_palette(1,1,colors+4);
  for(i=0;i<w*2;i++)put(10-w/2+i%w,6+i/w,first+i,1);
+ dealing=1;
  for(i=0;i<5;i++)fly((i%4)*13+(i==2?0:10+i%3),9,9,5+2*i,9);
+ dealing=0;
+ // A short, self-decaying two-voice chord at the end of the opening fan.
+ NR21_REG=0x80;NR22_REG=0x53;NR23_REG=PULSE(784)&255;NR24_REG=128|(PULSE(784)>>8);
+ NR11_REG=0x80;NR12_REG=0x43;NR13_REG=PULSE(1047)&255;NR14_REG=128|(PULSE(1047)>>8);
  show();actionStrip();prompt(1,0,"START");prompt(9,1,"SETTINGS");rise();
  do{k=key();}while(!(k&(J_A|J_B|J_START)));
  score[0]=score[1]=0;dealer=rnd(2);menuRow=0;

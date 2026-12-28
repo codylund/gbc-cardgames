@@ -251,7 +251,7 @@ void deal(void){
  secondBid=1;
  }
  if(maker==4){table(99);dialog(4,"ALL PASSED");closeHand();return;}
- set_sprite_data(64,4,art+219u*16u+64u*tr);
+ set_sprite_data(64,4,art+195u*16u+64u*tr);
  table(99);
  if(!r)card(9,5,up);
  alone=out<4;
@@ -296,7 +296,7 @@ void deal(void){
  }
  i=maker&1;c=wins[i];if(c<3)i^=1;
  points=c<3?2:c<5?1:out<4?4:2;
- table(99);show();eventBand(HAND_BAND,i,points|(c<3?16:c==5?32:0));closeHand();
+ table(99);show();eventBand(HAND_BAND,i,points|(c<3?16:c==5?32:0));
 }
 #include "matchup.h"
 void main(void){

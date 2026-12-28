@@ -120,19 +120,10 @@ void celebrate(U won){
  t++;
  }while(!(joypad()&(J_A|J_START)));
 }
-// The table badges include floor pixels. For the finale use plain
-// rounded ends and a lower rim on navy, mirrored for the right ends.
-const U plainRim[]={
- 0,1,2,4,8,8,8,8, 8,8,8,8,8,8,8,8,
- 4,3,0,0,0,0,0,0, 0,255,0,0,0,0,0,0
-};
 void finish(U won){
  U *half=intro+(won?0:200);
  clear();
- set_bkg_palette(6,1,lightInk);
- set_1bpp_colors(1,0);set_bkg_1bpp_data(144,4,plainRim);set_1bpp_colors(1,2);
- memset(pal,6,300);
- scoreBadge(0);scoreBadge(1);
+ plainScores();
  teamArt();
  center(4,won?"* WIN! *":"* DEFEAT *",6);
  memcpy(map+120,half,160);memcpy(pal+120,half+360,160);

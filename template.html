@@ -62,21 +62,43 @@ const $=s=>document.querySelector(s), decode=s=>Uint8Array.from(atob(s),x=>x.cha
 const roms=%%ROMS%%, wasm=WebAssembly.compile(decode('%%WASM%%'));
 const ctx=$('canvas').getContext('2d',{alpha:false}),frame=ctx.createImageData(160,144),sessions=[],N=1024;
 let audio,when=0,slot=0,paused=false,current,prev=0;
-function unlock(){try{audio??=new AudioContext();if(audio.state=='suspended')audio.resume()}catch{}}
+// Mobile browsers require a user gesture. Keep just the ROM's opening
+// chord for that first tap, even if the fan has already finished.
+function unlock(){
+ try{
+  audio??=new AudioContext();
+  if(audio.state!=='running')audio.resume().catch(()=>{});
+ }catch{}
+}
+document.addEventListener('pointerdown',unlock,true);
+document.addEventListener('touchend',unlock,true);
+document.addEventListener('keydown',unlock,true);
 async function create(i){
  const mod=await wasm, m=await Binjgb({instantiateWasm:(imports,ready)=>ready(new WebAssembly.Instance(mod,imports))});
  const bytes=decode(roms[i]),ptr=m._malloc(bytes.length);m.HEAPU8.set(bytes,ptr);
  const e=m._emulator_new_simple(ptr,bytes.length,48000,N,0);
  if(!e)throw Error('ROM load failed');
  const j=m._joypad_new();m._emulator_set_default_joypad_callback(e,j);
- return {m,e,ptr,j,fb:m._get_frame_buffer_ptr(e),ab:m._get_audio_buffer_ptr(e)};
+ return {m,e,ptr,j,welcome:[],fb:m._get_frame_buffer_ptr(e),ab:m._get_audio_buffer_ptr(e)};
 }
 function sound(s){
- if(audio?.state!=='running')return;
+ const bytes=s.m.HEAPU8.subarray(s.ab,s.ab+2*N);
+ if(audio?.state!=='running'){
+  if(s.welcome && s.welcome.length<13 && (s.m._emulator_read_mem(s.e,0xff26)&3)===3)
+   s.welcome.push(bytes.slice());
+  return;
+ }
+ if(s.welcome){
+  if(s.welcome.length){playSamples(s.welcome);when=0}
+  s.welcome=null;
+ }
+ playSamples([bytes]);
+}
+function playSamples(blocks){
  const t=audio.currentTime;if(when<t||when>t+.2)when=t+.05;
- const b=audio.createBuffer(2,N,48000);
- for(let c=0;c<2;c++){const a=b.getChannelData(c);for(let i=0;i<N;i++)a[i]=s.m.HEAPU8[s.ab+i*2+c]/255}
- const source=audio.createBufferSource();source.buffer=b;source.connect(audio.destination);source.start(when);when+=N/48000;
+ const b=audio.createBuffer(2,N*blocks.length,48000);
+ for(let c=0;c<2;c++){const a=b.getChannelData(c);let i=0;for(const block of blocks)for(let j=c;j<block.length;j+=2)a[i++]=block[j]/255}
+ const source=audio.createBufferSource();source.buffer=b;source.connect(audio.destination);source.start(when);when+=b.duration;
 }
 function draw(s){frame.data.set(s.m.HEAPU8.subarray(s.fb,s.fb+92160));ctx.putImageData(frame,0,0)}
 function tick(t){
@@ -135,5 +157,5 @@ $('#pause').onclick=()=>pause(!paused);
 $('#help').onclick=()=>{clearKeys();$('#info').showModal()};
 $('#reset').onclick=()=>{clearKeys();$('#confirm').showModal()};
 $('#restart').onclick=()=>{$('#confirm').close();sessions[slot]=null;select(slot)};
-select(0);requestAnimationFrame(tick);
+unlock();select(0);requestAnimationFrame(tick);
 </script></html>

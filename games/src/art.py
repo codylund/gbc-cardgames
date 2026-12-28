@@ -282,7 +282,9 @@ t[14:20]=t[188:194]
 # Keep 0..187, 205..220, 228..242, then the Euchre suit art.
 def compact(atlas):
  return atlas[:188]+atlas[205:221]+atlas[228:243]+atlas[252:]
+# Euchre never displays the 24-tile Cribbage title.
 t=compact(t)
+del t[164:188]
 cribTiles=compact(cribTiles)
 # Keep one fixed-size slot for either deck's compressed counting art.
 # The classic cartridge is built by swapping assets in the linked ROM.

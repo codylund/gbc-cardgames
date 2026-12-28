@@ -16,7 +16,15 @@ def verify(game, folder, fast):
         addr = symbols[name]
         gb.hook_register(addr // 16384, addr, capture, name)
     frame = -1
-    gb.tick(340, False, False)
+    # The title deals five cards, then sounds a two-channel welcome chord.
+    welcome = []
+    for frame in range(340):
+        gb.tick(1, False, True)
+        if gb.memory[0xff26] & 3 == 3 and gb.sound.ndarray.max():
+            welcome.append(frame)
+    assert [i for name,t,i in events if name == 'dealSoun'] == list(range(5))*5
+    assert len(welcome) >= 8 and events[-1][1] <= welcome[0] and welcome[-1] < 330
+    events.clear()
     gb.memory[symbols['fastCard']] = fast
     cards = 5 if game == 'Euchre' else 12
     for frame in range(1200):

@@ -45,8 +45,8 @@ void rollRibbon(void){
  edgeStrip(0xdab0,0);edgeStrip(0xdb30,128);
  stripePhase=(stripePhase+16)&127;
  }else{
- HDMA1_REG=0xdd;HDMA2_REG=96;HDMA3_REG=28;HDMA4_REG=0;HDMA5_REG=13;
- VBK_REG=1;HDMA1_REG=0xde;HDMA2_REG=64;HDMA3_REG=28;HDMA4_REG=0;HDMA5_REG=13;
+ HDMA1_REG=0xdd;HDMA2_REG=96;HDMA3_REG=28;HDMA4_REG=panelCount==24?128:0;HDMA5_REG=13;
+ VBK_REG=1;HDMA1_REG=0xde;HDMA2_REG=64;HDMA3_REG=28;HDMA4_REG=panelCount==24?128:0;HDMA5_REG=13;
  VBK_REG=0;refreshBand=0;
  }
  WX_REG=ribbonX;SHOW_WIN;
@@ -165,7 +165,7 @@ void prepareBand(U kind,U who,U cardId){
  bandPanel(3,6,0,0);bandPanel(11,6,0,0);
  bandPanel(left,4,144,7);
  if(kind==CALL_BAND){
- panelCount=21;composite(11,3,192,art+235u*16u+144u*cardId);
+ panelCount=21;composite(11,3,192,art+211u*16u+144u*cardId);
  memcpy(ink,colors+4*cp(13*cardId),8);ink[0]=stripe[2];ink[3]=stripe[1];
  set_bkg_palette(1,1,ink);bandPanel(11,3,156,1);
  }else if(kind==HAND_BAND){
@@ -179,7 +179,9 @@ void prepareBand(U kind,U who,U cardId){
 U seatY[36];
 void drawBand(U frame){
  U edge=ride[frame],j;
- for(j=10;j<36;j++){
+ if(panelCount==24){
+ for(j=6;j<40;j++)if(shadow_OAM[j].x>edge)hide_sprite(j);
+ }else for(j=10;j<36;j++){
  if(seatY[j]>=48 && seatY[j]<96)
  shadow_OAM[j].y=shadow_OAM[j].x>edge?0:seatY[j];
  }
@@ -217,11 +219,30 @@ void confirmBand(void){
  set_sprite_data(18,1,results+384u);
  set_sprite_tile(12,18);set_sprite_prop(12,7);
  while(joypad()&J_A)vsync();
- // OAM Y includes 16px. The four visible rows end at 82, just above the trim at 84.
+ // Anchor the caret above the ribbon trim or at the foot of the full page.
  do{
- move_sprite(12,84,94+((sys_time>>4)&1));vsync();
+ move_sprite(12,84,(panelCount==24?146:94)+((sys_time>>4)&1));vsync();
  }while(!(joypad()&J_A));
- trickCounts();
+ if(panelCount!=24)trickCounts();
+ else hide_sprite(12);
+}
+extern U wins[2],size[4],maker,out,goal;
+// Extend the moving ribbon into an opaque window. The center seven
+// rows still stream via DMA. Both score plaques stay above the award.
+const palette_color_t shade[]={D,D,RGB(4,6,12),D};
+void resultPage(void){
+ U i;
+ memset(map,32,360);
+ inRoom=0;plainScores();
+ set_bkg_palette(5,1,shade);
+ for(i=0;i<140;i++){
+ map[220+i]=248+((i+5*(i/20))&7);pal[220+i]=13;
+ }
+ bar(13,"TRICKS");
+ num(4,13,wins[0],6);num(15,13,wins[1],6);
+ set_win_tiles(0,0,20,18,map);
+ VBK_REG=1;set_win_tiles(0,0,20,18,pal);VBK_REG=0;
+ WY_REG=0;
 }
 void resultBand(U team,U award){
  U i,t,x,y,points=award&15;
@@ -239,15 +260,33 @@ void resultBand(U team,U award){
  move_sprite(10,x,y);move_sprite(11,x+8,y);vsync();
  }
  hide_sprite(10);hide_sprite(11);
- score[team]+=points;scoreBadge(team);show();tone(205);
+ score[team]+=points;scoreBadge(team);
+ set_win_tiles(0,0,20,3,map);
+ VBK_REG=1;set_win_tiles(0,0,20,3,pal);VBK_REG=0; tone(205);
  confirmBand();endFlight();
+ // Retire the old hand only after the full window has covered it.
+ memset(shadow_OAM,0,160);
+ size[0]=0;maker=out=4;secondBid=0;
+ memset(map,32,360);plainScores();
+ if(score[team]<goal){
+ interior(4);scoreBadge(0);scoreBadge(1);card(9,5,52);
+ for(i=20;i<36;i++){seatY[i]=shadow_OAM[i].y;hide_sprite(i);}
+ }
+ show();
+ for(i=14;i;i--){
+ ribbonX=ride[i-1];
+ if(score[team]<goal)for(t=20;t<36;t++)if(shadow_OAM[t].x<=ribbonX)shadow_OAM[t].y=seatY[t];
+ delayf(2);
+ }
+ WY_REG=32;
 }
 void eventBand(U kind,U who,U cardId){
  U i;
  for(i=10;i<36;i++)seatY[i]=shadow_OAM[i].y;
  prepareBand(kind,who,cardId);
+ if(kind==HAND_BAND)resultPage();
  stageBand(0);
- set_interrupts(VBL_IFLAG|LCD_IFLAG);
+ if(kind!=HAND_BAND)set_interrupts(VBL_IFLAG|LCD_IFLAG);
  for(i=0;i<15;i++){
  if(kind==TRICK_BAND)captureCard(who,i+1);
  drawBand(i);
@@ -259,8 +298,7 @@ void eventBand(U kind,U who,U cardId){
  bankTrick(who);
  }else{
  if(kind==HAND_BAND)resultBand(who,cardId);
- else confirmBand();
- for(i=0;i<16;i++)exitBand(i);
+ else{confirmBand();for(i=0;i<16;i++)exitBand(i);}
  }
  ribbonX=0;HIDE_WIN;
  set_interrupts(VBL_IFLAG);

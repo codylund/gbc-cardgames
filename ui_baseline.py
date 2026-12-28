@@ -23,7 +23,7 @@ class Game:
         directory = "classic" if style == "classic" else "games"
         rom = root / directory / (name + ".gbc")
         self.cards = CardPixels(rom, self.sym["art"])
-        self.gb = PyBoy(str(rom), window="null", sound_emulated=False)
+        self.gb = PyBoy(str(rom), window="null", sound_emulated=True)
         self.gb.set_emulation_speed(0)
         self.mem = self.gb.memory
         self.frames = {}
@@ -32,6 +32,8 @@ class Game:
         self.event = None
         self.dealer = None
         self.cut_seed = 1
+        self.chime_frames = []
+        self.hook("chime", self.track_chime)
         self.hook("shuffle", self.shuffle)
         self.hook("celebrat", lambda: self.signal("final"))
         self.hook("key", lambda: self.signal("key"))
@@ -51,6 +53,9 @@ class Game:
         self.event = event
         if event == "dialog":
             self.actor = self.gb.register_file.A
+
+    def track_chime(self):
+        self.chime_frames.append((self.gb.register_file.A, self.read("note")))
 
     def spotlight(self):
         if self.gb.register_file.A == 0:
@@ -94,6 +99,8 @@ class Game:
         if n == 1:
             shake = self.mem[0xff42]
             self.scroll.append(shake)
+            if self.read("impactAg") == 1:
+                assert shake == 3, "thud without a major play"
             if shake:
                 self.check_dust(shake)
 
@@ -104,6 +111,9 @@ class Game:
         frame = 3 - shake
         if shake == 3:
             self.contact = (x, y)
+            assert self.read("impactAg") == 1, "thud missed the first bounce"
+            assert self.mem[0xff26] & 12 == 12, "missing wave or noise channel"
+            assert self.gb.sound.ndarray.max() > 0, "silent impact"
         else:
             assert ((x, y) == self.contact) == (shake == 1), (self.tag, x, y, shake)
         if self.name == "Euchre":
@@ -281,6 +291,7 @@ def finish_match(g):
                 g.mem[g.sym["score"] + i] = value
         else:
             g.restore(before)
+        g.chime_frames.clear()
         g.step("a", "final")
         winner = g.read("score") > g.read("score", 1)
         assert ("WIN!" if winner else "DEFEAT") in g.row(4), g.row(4)
@@ -300,7 +311,12 @@ def finish_match(g):
         # includes the eight-pixel hardware offset.
         assert all(x < 32 or x > 136 for x in g.mem[0xfe01:0xfe60:4])
         particles = list(g.mem[0xfe00:0xfe60:4])
-        g.tick(30)
+        assert g.gb.sound.ndarray.max() > 0, "silent result"
+        g.tick(65)
+        durations = [6,6,8,5,25] if winner else [8,8,8,9,27]
+        expected = [(winner, i) for i,d in enumerate(durations) for _ in range(d)]
+        assert g.chime_frames[:len(expected)] == expected
+        assert g.read("note") == 5 and g.gb.sound.ndarray.max() == 0
         assert all(g.mem[0xfe00+4*i] != y for i, y in enumerate(particles))
         assert g.row()[6:16].replace("~", "Y") == "PLAY AGAIN"
 

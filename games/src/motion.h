@@ -133,7 +133,7 @@ void slide(U*h,U n,U slot,U c,U motionX,U motionY){
  stripColors(h,n,slot,opening?0:2);
  loadFlight(c);
  positionFlight(opening?9:target,opening?5:HAND_Y,opening?target:motionX,opening?HAND_Y:motionY,0);
- vsync();publishStrip();commitHand(1);show();tone(55);
+ vsync();publishStrip();commitHand(1);show();if(!slam)tone(55);
  for(t=0;t<16;t++){
  if(t&1)shiftStrip(split,opening);
  if(t==7)stripColors(h,n,slot,opening?2:0);
@@ -146,6 +146,6 @@ void slide(U*h,U n,U slot,U c,U motionX,U motionY){
  for(x=4;x<16;x+=2)clearSlot(x);
  for(i=0;i<n;i++)card(handX(n+opening,i)+(opening&&i>=slot?2:0),HAND_Y,h[i]);
  if(opening)card(target,HAND_Y,c);else if(motionY!=DISCARD_Y)card(motionX,motionY,c);
- vsync();commitHand(1);show();endFlight();tone(160);
+ vsync();commitHand(1);show();endFlight();if(!impactAge)tone(160);
 }
 #endif

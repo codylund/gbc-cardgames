@@ -12,7 +12,7 @@ void award(U p,U points,const char*why){
  if(!points)return;
  score[p]+=points;if(score[p]>121)score[p]=121;seatScores();
 
- tone(195);delayf(6);tone(235);
+ if(!impactAge){tone(195);delayf(6);tone(235);}
  dialog(p,why);
 }
 U done(void){return score[0]>=121||score[1]>=121;}

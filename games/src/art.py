@@ -278,6 +278,12 @@ for i,ch in enumerate('CRIB'):
 cribTiles[22:32]=list(tiles(badge))
 # Keep bidding text away from the scratch tiles used by the flip.
 t[14:20]=t[188:194]
+# Leave the VRAM gaps for animated banners, flips and counters out of ROM.
+# Keep 0..187, 205..220, 228..242, then the Euchre suit art.
+def compact(atlas):
+ return atlas[:188]+atlas[205:221]+atlas[228:243]+atlas[252:]
+t=compact(t)
+cribTiles=compact(cribTiles)
 # Keep one fixed-size slot for either deck's compressed counting art.
 # The classic cartridge is built by swapping assets in the linked ROM.
 import os, subprocess, tempfile

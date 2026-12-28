@@ -260,7 +260,7 @@ void countDeal(void){
  set_bkg_tiles(20,0,1,18,map);set_bkg_attributes(20,0,1,18,pal);
  SCX_REG=4;
  // Counting replaces the strip tiles. Keep the original A in the footer.
- set_bkg_data(90,2,dots);set_bkg_data(84,6,art+BUTTON_TILE*16u);
+ set_bkg_data(90,2,dots);set_bkg_data(84,6,BUTTON_ART);
  set_bkg_palette(6,1,lightInk);
  set_bkg_data(144,112,focusArt);
  set_bkg_palette(1,1,stageColors);
@@ -290,7 +290,7 @@ void countDeal(void){
  gb_decompress(feltData,felt);
 
  set_bkg_palette(1,1,goldInk);set_bkg_palette(2,2,colors+8);set_bkg_palette(5,1,colors+20);
- set_bkg_data(144,99,art+144u*16u);set_bkg_data(70,22,art+70u*16u);
+ set_bkg_data(144,44,art+144u*16u);loadStrips();set_bkg_data(70,22,art+70u*16u);
  set_bkg_palette(0,1,colors);set_bkg_palette(6,1,lightInk);
  if(done())HIDE_WIN;
 

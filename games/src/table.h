@@ -98,6 +98,7 @@ void seat(U pos,U id,U x,U y,U flip){
  }}
 // The first contact (11), rebound (13) and landing (15) share a
 // clock with the jolts. Fast play still shows each pulse and reset.
+#include "effects.h"
 U slam;
 #ifdef EU
 // All 40 objects are occupied. Stamp the two clear felt cells beside
@@ -124,6 +125,7 @@ void flightFrame(U t){
  vsync();
 #endif
  SCY_REG=shake;
+ if(t==11)thud();
  if(fastCards||t==15){vsync();SCY_REG=0;}
  if(t==15){
 #ifdef EU
@@ -309,7 +311,7 @@ void fly(U c,U sx,U sy,U dx,U dy){
 #else
  if(slideEnd>ROW_START)liftPeg();else show();
 #endif
- if(!dealing)tone(55);
+ if(!dealing&&!slam)tone(55);
  for(t=0;t<16;t+=fastCards?2:1){
  positionFlight(sx,sy,dx,dy,t+fastCards);
 #ifndef EU
@@ -328,7 +330,7 @@ void fly(U c,U sx,U sy,U dx,U dy){
  if(dx==3||dx==15||dy==3){vsync();endFlight();return;}
 #endif
  card(dx,dy,c);show();vsync();
- endFlight();if(dealing)dealSound(4);else tone(160);
+ endFlight();if(dealing)dealSound(4);else if(!impactAge)tone(160);
 }
 // One narrow back per scanline lets even an eight-card count fly together.
 U bx[8],by[8],tx[8],ty[8];
@@ -403,8 +405,14 @@ void scrollLines(void){
  phase=phase==176?0:phase+16;
 }
 #endif
+// Reverse art.py compact() when loading the two strips into VRAM.
+#define BUTTON_ART (art+188u*16u)
+#define BADGE_ART (art+204u*16u)
+void loadStrips(void){
+ set_bkg_data(205,16,BUTTON_ART);set_bkg_data(228,15,BADGE_ART);
+}
 void init(void){
- DISPLAY_OFF;LCDC_REG=0x03;set_bkg_data(0,243,art);VBK_REG=1;
+ DISPLAY_OFF;LCDC_REG=0x03;set_bkg_data(0,188,art);loadStrips();VBK_REG=1;
 #ifdef EU
  gb_decompress(windowArt,(U*)panels);set_1bpp_colors(1,2);set_bkg_1bpp_data(0,128,(U*)panels);
  gb_decompress(euBootData,euBoot);gb_decompress(euTrimData,euTrim);
@@ -428,20 +436,20 @@ void init(void){
  memcpy(speedLines+192,speedLines,192);
  add_VBL(scrollLines);
 #endif
- set_sprite_data(68,1,art+241u*16u);
+ set_sprite_data(68,1,BADGE_ART+13u*16u);
  VBK_REG=1;set_bkg_data(PLAQUE,SCORE_TILES,plaques);VBK_REG=0;
 #ifdef EU
- set_sprite_data(19,1,art+233u*16u);
+ set_sprite_data(19,1,BADGE_ART+5u*16u);
 #else
 
- set_sprite_data(19,1,art+240u*16u);
+ set_sprite_data(19,1,BADGE_ART+12u*16u);
 #endif
  set_bkg_palette(0,8,colors);set_sprite_palette(0,8,colors);set_sprite_palette(0,2,cast);set_sprite_palette(4,1,cast+12);
 #ifdef EU
  set_sprite_data(40,24,badges);set_sprite_palette(6,2,enamel);setupRibbon();gb_decompress(euGameData,euGame);
 #endif
  clear();memset(old,255,360);show();DISPLAY_ON;SHOW_SPRITES;
- NR52_REG=128;NR50_REG=119;NR51_REG=0xdd;
+ NR52_REG=128;NR50_REG=119;NR51_REG=0xff;add_VBL(thudFrame);
 }
 #define PAPER 10
 #define INK 11
@@ -515,7 +523,7 @@ U title(void){
  const U w=12,first=164;
 #endif
  clear();set_bkg_data(144,36,art+144u*16u);
- set_bkg_data(243,9,art+243u*16u);roomBackground();
+ roomBackground();
  set_bkg_palette(1,1,colors+4);
  for(i=0;i<w*2;i++)put(10-w/2+i%w,6+i/w,first+i,1);
  for(i=0;i<5;i++)fly((i%4)*13+(i==2?0:10+i%3),9,9,5+2*i,9);

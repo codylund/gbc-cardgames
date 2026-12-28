@@ -37,7 +37,7 @@ U humanBid(U round,U forced){
  U k,s=suit(up),i,v=0,holding;
  unsigned start,elapsed;
  // Ribbon edges occupy tiles 192..207 until the previous hand ends.
- if(!round)set_bkg_data(BUTTON_TILE,3,art+BUTTON_TILE*16u);
+ if(!round)set_bkg_data(BUTTON_TILE,3,BUTTON_ART);
  for(;;){
  table(99);show();actionStrip();set_bkg_palette(1,1,accent);
  if(!forced){
@@ -251,7 +251,7 @@ void deal(void){
  secondBid=1;
  }
  if(maker==4){table(99);dialog(4,"ALL PASSED");closeHand();return;}
- set_sprite_data(64,4,art+252u*16u+64u*tr);
+ set_sprite_data(64,4,art+219u*16u+64u*tr);
  table(99);
  if(!r)card(9,5,up);
  alone=out<4;
@@ -321,6 +321,6 @@ void main(void){
  }
  dealer=rnd(4);matchup();
  while(score[0]<goal&&score[1]<goal){deal();dealer=(dealer+1)&3;}
- set_bkg_data(172,36,art+172u*16u);
+ loadStrips();
  finish(score[0]>=goal);
  }}

@@ -103,11 +103,12 @@ void matchup(void){
 // Reprise the winning half of the matchup between the score and replay strips.
 const U paperBits[]={0,0,0,12,0,28,0,24,0,0,0,0,0,0,0,0};
 const U partyInk[]={0,5,1,0,5,1,5,5};
-void celebrate(void){
+void celebrate(U won){
  U i,t=0;
+ waveform(bell);note=age=0;
  while(joypad())vsync();
  do{
- vsync();
+ vsync();chime(won);
  if(!(t&3))streak((t<<2)&127);
  for(i=0;i<24;i++){
  OAM_item_t *bit=&shadow_OAM[i];
@@ -149,7 +150,7 @@ void finish(U won){
  actionStrip();prompt(4,0,"PLA~ AGAIN");
  vsync();streak(0);show();
  set_sprite_data(0,1,paperBits);
- tone(won?230:100);celebrate();
+ celebrate(won);NR32_REG=NR22_REG=0;
  memset(shadow_OAM,0,96);
  restoreTeamArt();
 }
